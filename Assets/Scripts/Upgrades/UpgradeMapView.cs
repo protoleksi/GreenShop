@@ -134,14 +134,15 @@ namespace GreenShop
 
                 if (data.id == "root")
                 {
-                    node.SetState(UpgradeNodeState.Purchased);
+                    node.SetState(UpgradeNodeState.Purchased, 1);
                     continue;
                 }
 
-                bool isPurchased = mgr != null && mgr.IsPurchased(data.id);
+                int currentLevel = mgr != null ? mgr.GetUpgradeLevel(data.id) : 0;
+                bool isPurchased = (mgr != null && mgr.IsPurchased(data.id)) || currentLevel >= data.MaxLevel;
                 if (isPurchased)
                 {
-                    node.SetState(UpgradeNodeState.Purchased);
+                    node.SetState(UpgradeNodeState.Purchased, data.MaxLevel);
                 }
                 else
                 {
@@ -155,7 +156,7 @@ namespace GreenShop
                     {
                         foreach (var parentId in data.prerequisiteIds)
                         {
-                            if (parentId == "root" || (mgr != null && mgr.IsPurchased(parentId)))
+                            if (parentId == "root" || (mgr != null && (mgr.IsPurchased(parentId) || mgr.GetUpgradeLevel(parentId) > 0)))
                             {
                                 hasPurchasedParent = true;
                                 break;
@@ -165,11 +166,11 @@ namespace GreenShop
 
                     if (hasPurchasedParent)
                     {
-                        node.SetState(UpgradeNodeState.Available);
+                        node.SetState(UpgradeNodeState.Available, currentLevel);
                     }
                     else
                     {
-                        node.SetState(UpgradeNodeState.Locked);
+                        node.SetState(UpgradeNodeState.Locked, 0);
                     }
                 }
             }

@@ -13,8 +13,23 @@ namespace GreenShop
         public string title;
         [TextArea] public string description;
         public int cost;
+        public int[] levelCosts;
         public string category; // "Рост", "Торговля", "Уют"
+        public int currentLevel;
         public bool isPurchased;
+
+        public int MaxLevel => (levelCosts != null && levelCosts.Length > 0) ? levelCosts.Length : 1;
+        public bool IsMaxed => currentLevel >= MaxLevel || isPurchased;
+
+        public int GetCurrentCost()
+        {
+            if (levelCosts != null && levelCosts.Length > 0)
+            {
+                int idx = Mathf.Clamp(currentLevel, 0, levelCosts.Length - 1);
+                return levelCosts[idx];
+            }
+            return cost;
+        }
 
         // UI references
         [HideInInspector] public Button buyButton;
@@ -24,7 +39,7 @@ namespace GreenShop
 
     /// <summary>
     /// Дерево улучшений (Зона 2).
-    /// Позволяет тратить монеты на открытие новых горшков, сортов цветов и ускорение бизнеса.
+    /// Позволяет тратить монеты на открытие новых грядок, сортов цветов, удобрений, витрины и продавца.
     /// </summary>
     public class UpgradeManager : MonoBehaviour
     {
@@ -37,40 +52,41 @@ namespace GreenShop
         [SerializeField] private Transform upgradesContainer;
         [SerializeField] private TMP_Text statusHintLabel;
 
-        [Header("Список доступных улучшений")]
+        [Header("Список доступных улучшений (Этап 6)")]
         [SerializeField]
         private List<UpgradeItem> upgrades = new List<UpgradeItem>
         {
             new UpgradeItem
             {
-                id = "pot_2",
-                title = "Второй горшок",
-                description = "Открывает дополнительный стол-горшок #2 в оранжерее.",
+                id = "new_bed",
+                title = "Новая грядка",
+                description = "Открывает следующую грядку в оранжерее (спиралью от центра).",
                 cost = 20,
+                levelCosts = new int[] { 20, 65, 180, 420, 950, 2100, 4500 },
                 category = "Рост"
             },
             new UpgradeItem
             {
                 id = "seed_lavender",
-                title = "Семена Лаванды",
+                title = "Селекция I (Лаванда)",
                 description = "Разблокирует посадку Лаванды и заказы покупателей.",
-                cost = 35,
+                cost = 40,
+                category = "Рост"
+            },
+            new UpgradeItem
+            {
+                id = "seed_sunflower",
+                title = "Селекция II (Подсолнух)",
+                description = "Разблокирует посадку Подсолнуха и заказы покупателей.",
+                cost = 180,
                 category = "Рост"
             },
             new UpgradeItem
             {
                 id = "fertilizer_boost",
                 title = "Минеральный концентрат",
-                description = "Ускоряет базовый рост всех растений на +25%.",
-                cost = 50,
-                category = "Рост"
-            },
-            new UpgradeItem
-            {
-                id = "pot_3",
-                title = "Третий горшок",
-                description = "Открывает горшок #3 для одновременного выращивания.",
-                cost = 65,
+                description = "Увеличивает срез времени от удобрения на +10% (итого 25%).",
+                cost = 150,
                 category = "Рост"
             },
             new UpgradeItem
@@ -79,6 +95,31 @@ namespace GreenShop
                 title = "Приток покупателей",
                 description = "Покупатели приходят к прилавку в 2 раза быстрее.",
                 cost = 60,
+                category = "Торговля"
+            },
+            new UpgradeItem
+            {
+                id = "craft_packaging",
+                title = "Крафтовая упаковка",
+                description = "Увеличивает цену продажи всех цветов на +10%.",
+                cost = 80,
+                category = "Торговля"
+            },
+            new UpgradeItem
+            {
+                id = "extra_shelves",
+                title = "Дополнительные полки",
+                description = "Расширяет вместимость витрины: 6 -> 9 -> 12 слотов.",
+                cost = 60,
+                levelCosts = new int[] { 60, 280 },
+                category = "Торговля"
+            },
+            new UpgradeItem
+            {
+                id = "auto_seller",
+                title = "Найм Продавца",
+                description = "Продавец автоматически продаёт подходящий цветок раз в 10 секунд.",
+                cost = 450,
                 category = "Торговля"
             }
         };
@@ -109,70 +150,97 @@ namespace GreenShop
         public IReadOnlyList<UpgradeItem> Upgrades => upgrades;
         public UpgradeItem GetUpgrade(string id) => upgrades.Find(u => u.id == id);
         public bool IsPurchased(string id) => purchasedSet.Contains(id);
+        public int GetUpgradeLevel(string id)
+        {
+            var item = GetUpgrade(id);
+            return item != null ? item.currentLevel : (IsPurchased(id) ? 1 : 0);
+        }
+        public float GetSellPriceMultiplier() => IsPurchased("craft_packaging") ? 1.10f : 1.0f;
+        public float GetFertilizerCutBonus() => IsPurchased("fertilizer_boost") ? 0.10f : 0f;
 
         public bool TryBuyUpgrade(string id)
         {
             var item = upgrades.Find(u => u.id == id);
-            if (item == null || item.isPurchased) return false;
+            if (item == null || item.IsMaxed) return false;
 
-            if (GameManager.Instance == null || !GameManager.Instance.TrySpendCoins(item.cost))
+            int currentCost = item.GetCurrentCost();
+            if (GameManager.Instance == null || !GameManager.Instance.TrySpendCoins(currentCost))
             {
-                UpdateHint($"<color=#f87171>Недостаточно монет для покупки «{item.title}» (нужно {item.cost} монет)!</color>");
+                UpdateHint($"<color=#f87171>Недостаточно монет для покупки «{item.title}» (нужно {currentCost} монет)!</color>");
                 return false;
             }
 
-            item.isPurchased = true;
-            purchasedSet.Add(item.id);
+            item.currentLevel++;
+            if (item.currentLevel >= item.MaxLevel)
+            {
+                item.isPurchased = true;
+                purchasedSet.Add(item.id);
+            }
 
-            ApplyUpgradeEffect(item);
+            ApplyUpgradeEffect(item, item.currentLevel);
             RefreshUI();
 
-            UpdateHint($"<color=#4ade80>Улучшение «{item.title}» успешно приобретено и активировано!</color>");
+            UpdateHint($"<color=#4ade80>Улучшение «{item.title}» (Ур. {item.currentLevel}/{item.MaxLevel}) приобретено!</color>");
             UpgradePurchased?.Invoke(item);
             return true;
         }
 
-        private void ApplyUpgradeEffect(UpgradeItem item)
+        private void ApplyUpgradeEffect(UpgradeItem item, int newLevel)
         {
             switch (item.id)
             {
+                case "new_bed":
                 case "pot_2":
                 case "pot_3":
                     GreenhouseGrid.Instance?.UnlockNextCell();
                     break;
 
                 case "seed_lavender":
-                    if (plantDatabase != null && plantDatabase.Count > 1)
-                    {
-                        var lavender = plantDatabase.Plants[1];
-                        var shelfSources = UnityEngine.Object.FindObjectsByType<ShelfItemSource>(FindObjectsInactive.Include);
-                        foreach (var src in shelfSources)
-                        {
-                            if (src.ItemType == HandItemType.Seed && src.SeedPlant == lavender)
-                            {
-                                src.Unlock();
-                            }
-                        }
-                        SeedWheel.Instance?.UnlockPlant(lavender);
-                        CustomerManager.Instance?.AddPossibleOrder(lavender);
-                    }
+                    UnlockPlantInShopAndGreenhouse(1);
+                    break;
+
+                case "seed_sunflower":
+                    UnlockPlantInShopAndGreenhouse(2);
                     break;
 
                 case "fertilizer_boost":
-                    // В этапе 4 будет увеличение среза удобрения, пока применяем общий буст
-                    if (GreenhouseGrid.Instance != null)
-                    {
-                        foreach (var cell in GreenhouseGrid.Instance.AllCells)
-                        {
-                            cell?.SetSpeedMultiplier(1.25f);
-                        }
-                    }
+                    // Бонус +10% к срезу времени от удобрения учитывается через GetFertilizerCutBonus()
                     break;
 
                 case "fast_customers":
                     CustomerManager.Instance?.ApplyFastCustomersUpgrade(0.5f);
                     break;
+
+                case "craft_packaging":
+                    CustomerManager.Instance?.RefreshCurrentOrderPrices();
+                    break;
+
+                case "extra_shelves":
+                    int targetCapacity = newLevel <= 1 ? 9 : 12;
+                    ShopInventory.Instance?.SetMaxCapacity(targetCapacity);
+                    break;
+
+                case "auto_seller":
+                    CustomerManager.Instance?.EnableAutoSeller();
+                    break;
             }
+        }
+
+        private void UnlockPlantInShopAndGreenhouse(int plantIndex)
+        {
+            if (plantDatabase == null || plantDatabase.Count <= plantIndex) return;
+
+            var plant = plantDatabase.Plants[plantIndex];
+            var shelfSources = UnityEngine.Object.FindObjectsByType<ShelfItemSource>(FindObjectsInactive.Include);
+            foreach (var src in shelfSources)
+            {
+                if (src.ItemType == HandItemType.Seed && src.SeedPlant == plant)
+                {
+                    src.Unlock();
+                }
+            }
+            SeedWheel.Instance?.UnlockPlant(plant);
+            CustomerManager.Instance?.AddPossibleOrder(plant);
         }
 
         public void BuildUI()

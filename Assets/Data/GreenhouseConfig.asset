@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GreenShop.GreenhouseConfig
   gridWidth: 5
   gridHeight: 5
-  startingUnlockedCount: 2
+  startingUnlockedCount: 1
+  startingCellCoords: {x: 2, y: 2}
   cellSize: {x: 154, y: 101}
   cellStep: {x: 262, y: 186}
   firstCellTopLeft: {x: 109, y: 125}

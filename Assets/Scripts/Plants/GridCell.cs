@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -40,6 +41,9 @@ namespace GreenShop
         [SerializeField] private Image plantVisual;
         [SerializeField] private TimeBar timeBar;
         [SerializeField] private GameObject lockOverlay;
+        [SerializeField] private GameObject synergyBadgeRoot;
+        [SerializeField] private TMP_Text synergyBadgeText;
+        [SerializeField] private TMP_Text cellPriceText;
 
         [Header("Цвета подсветки")]
         [SerializeField] private Color highlightValidColor = new Color(0.2f, 0.85f, 0.4f, 0.85f);
@@ -52,8 +56,12 @@ namespace GreenShop
         private float growthProgress = 0f;
         private float elapsedGrowthTime = 0f;
         private bool hasBeenWatered = false;
+        private int wateringsCompleted = 0;
+        private float nextWaterAt = float.MaxValue;
         private int fertilizeCount = 0;
         private float growthSpeedMultiplier = 1f;
+        private float synergyGrowthBonus = 0f;
+        private float synergySellPriceBonus = 0f;
 
         public int X => gridX;
         public int Y => gridY;
@@ -63,6 +71,10 @@ namespace GreenShop
         public float GrowthProgress => growthProgress;
         public int FertilizeCount => fertilizeCount;
         public TimeBar TimeBarComponent => timeBar;
+        public float SynergyGrowthBonus => synergyGrowthBonus;
+        public float SynergySellPriceBonus => synergySellPriceBonus;
+        public float EffectiveGrowthSpeedMultiplier => Mathf.Max(0.1f, growthSpeedMultiplier * (1f + synergyGrowthBonus));
+        public int LastHarvestedSellPrice { get; private set; }
 
         public event Action<GridCell> StateChanged;
         public event Action<GridCell> CellClicked;
@@ -83,10 +95,11 @@ namespace GreenShop
 
             if (state == PlantState.Growing)
             {
-                float totalGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime / growthSpeedMultiplier);
+                float speedMult = EffectiveGrowthSpeedMultiplier;
+                float baseGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime);
 
-                // Запрос полива
-                if (currentPlant.NeedsWaterTime > 0f && !hasBeenWatered && elapsedGrowthTime >= currentPlant.NeedsWaterTime)
+                // Запрос полива (поддерживает однократный и периодический полив, например каждые 15с у Подсолнуха)
+                if (currentPlant.NeedsWaterTime > 0f && elapsedGrowthTime >= nextWaterAt && nextWaterAt < baseGrowTime - 0.1f)
                 {
                     state = PlantState.NeedsWater;
                     UpdateVisuals();
@@ -94,9 +107,9 @@ namespace GreenShop
                     return;
                 }
 
-                elapsedGrowthTime += Time.deltaTime;
-                growthProgress = Mathf.Clamp01(elapsedGrowthTime / totalGrowTime);
-                float remainingSec = Mathf.Max(0f, totalGrowTime - elapsedGrowthTime);
+                elapsedGrowthTime += Time.deltaTime * speedMult;
+                growthProgress = Mathf.Clamp01(elapsedGrowthTime / baseGrowTime);
+                float remainingSec = Mathf.Max(0f, (baseGrowTime - elapsedGrowthTime) / speedMult);
 
                 if (timeBar != null)
                 {
@@ -240,8 +253,9 @@ namespace GreenShop
                         InteractionController.Instance?.ShowFloatingFeedback($"Не хватает монет ({fertCost} монет)");
                         return false;
                     }
-                    float cut = GreenhouseGrid.Instance?.Config != null ? GreenhouseGrid.Instance.Config.defaultFertilizerCutPercent : 0.15f;
-                    return Fertilize(cut);
+                    float baseCut = GreenhouseGrid.Instance?.Config != null ? GreenhouseGrid.Instance.Config.defaultFertilizerCutPercent : 0.15f;
+                    float bonusCut = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetFertilizerCutBonus() : 0f;
+                    return Fertilize(baseCut + bonusCut);
 
                 default:
                     return false;
@@ -259,6 +273,10 @@ namespace GreenShop
             growthProgress = 0f;
             elapsedGrowthTime = 0f;
             hasBeenWatered = false;
+            wateringsCompleted = 0;
+            nextWaterAt = (plant.NeedsWaterTime > 0f && plant.NeedsWaterTime < plant.GrowTime - 0.1f)
+                ? plant.NeedsWaterTime
+                : float.MaxValue;
             fertilizeCount = 0;
             state = PlantState.Growing;
 
@@ -275,7 +293,16 @@ namespace GreenShop
                 return false;
             }
 
+            wateringsCompleted++;
             hasBeenWatered = true;
+            if (currentPlant.RepeatWatering && currentPlant.NeedsWaterTime > 0f)
+            {
+                nextWaterAt = (wateringsCompleted + 1) * currentPlant.NeedsWaterTime;
+            }
+            else
+            {
+                nextWaterAt = float.MaxValue;
+            }
             state = PlantState.Growing;
 
             UpdateVisuals();
@@ -291,12 +318,18 @@ namespace GreenShop
                 return false;
             }
 
-            float totalGrowTime = currentPlant.GrowTime / growthSpeedMultiplier;
-            float remainingTime = Mathf.Max(0f, totalGrowTime - elapsedGrowthTime);
-            float timeCut = remainingTime * Mathf.Clamp01(cutPercent);
+            float baseGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime);
+            float remainingProgressTime = Mathf.Max(0f, baseGrowTime - elapsedGrowthTime);
+            float timeCut = remainingProgressTime * Mathf.Clamp01(cutPercent);
 
             elapsedGrowthTime += timeCut;
+            growthProgress = Mathf.Clamp01(elapsedGrowthTime / baseGrowTime);
             fertilizeCount++;
+
+            if (growthProgress >= 1f)
+            {
+                state = PlantState.Ripe;
+            }
 
             UpdateVisuals();
             StateChanged?.Invoke(this);
@@ -311,12 +344,19 @@ namespace GreenShop
                 return null;
             }
 
+            // Фиксируем итоговую цену цветка с учётом синергий клетки до сброса состояния
+            LastHarvestedSellPrice = GetCalculatedSellPrice();
+
             PlantData harvested = currentPlant;
             currentPlant = null;
             growthProgress = 0f;
             elapsedGrowthTime = 0f;
             hasBeenWatered = false;
+            wateringsCompleted = 0;
+            nextWaterAt = float.MaxValue;
             fertilizeCount = 0;
+            synergyGrowthBonus = 0f;
+            synergySellPriceBonus = 0f;
             state = PlantState.Empty;
 
             UpdateVisuals();
@@ -328,6 +368,46 @@ namespace GreenShop
         public void SetSpeedMultiplier(float mult)
         {
             growthSpeedMultiplier = Mathf.Max(0.1f, mult);
+            UpdateVisuals();
+        }
+
+        public void SetSynergyBonuses(float growthBonus, float sellPriceBonus)
+        {
+            synergyGrowthBonus = Mathf.Max(0f, growthBonus);
+            synergySellPriceBonus = Mathf.Max(0f, sellPriceBonus);
+            UpdateSynergyVisuals();
+            if (state == PlantState.Growing && timeBar != null && currentPlant != null)
+            {
+                float speedMult = EffectiveGrowthSpeedMultiplier;
+                float rem = Mathf.Max(0f, (Mathf.Max(0.1f, currentPlant.GrowTime) - elapsedGrowthTime) / speedMult);
+                timeBar.SetGrowing(growthProgress, rem);
+            }
+        }
+
+        public int GetCalculatedSellPrice()
+        {
+            if (currentPlant == null) return 0;
+            return Mathf.Max(1, Mathf.RoundToInt(currentPlant.SellPrice * (1f + synergySellPriceBonus)));
+        }
+
+        public string GetSynergySummaryText()
+        {
+            if (!isUnlocked || state == PlantState.Empty || currentPlant == null)
+                return string.Empty;
+
+            bool hasGrowth = synergyGrowthBonus > 0.001f;
+            bool hasPrice = synergySellPriceBonus > 0.001f;
+
+            if (!hasGrowth && !hasPrice)
+                return string.Empty;
+
+            string growthStr = hasGrowth ? $"x{(1f + synergyGrowthBonus).ToString("0.##", CultureInfo.InvariantCulture)} рост" : string.Empty;
+            string priceStr = hasPrice ? $"+{Mathf.RoundToInt(synergySellPriceBonus * 100f)}% цена" : string.Empty;
+
+            if (hasGrowth && hasPrice)
+                return $"{growthStr}  {priceStr}";
+
+            return hasGrowth ? growthStr : priceStr;
         }
 
         public void SetHighlight(CellHighlight highlight)
@@ -366,6 +446,7 @@ namespace GreenShop
             {
                 if (plantVisual != null) plantVisual.gameObject.SetActive(false);
                 if (timeBar != null) timeBar.SetHidden();
+                UpdateSynergyVisuals();
                 return;
             }
 
@@ -379,8 +460,8 @@ namespace GreenShop
                     }
                     if (timeBar != null && currentPlant != null)
                     {
-                        float total = currentPlant.GrowTime / growthSpeedMultiplier;
-                        float rem = Mathf.Max(0f, total - elapsedGrowthTime);
+                        float speedMult = EffectiveGrowthSpeedMultiplier;
+                        float rem = Mathf.Max(0f, (Mathf.Max(0.1f, currentPlant.GrowTime) - elapsedGrowthTime) / speedMult);
                         timeBar.SetGrowing(growthProgress, rem);
                     }
                     break;
@@ -405,6 +486,35 @@ namespace GreenShop
                         timeBar.SetRipe();
                     }
                     break;
+            }
+
+            UpdateSynergyVisuals();
+        }
+
+        private void UpdateSynergyVisuals()
+        {
+            string summary = GetSynergySummaryText();
+            bool showBadge = !string.IsNullOrEmpty(summary);
+
+            if (synergyBadgeRoot != null)
+            {
+                synergyBadgeRoot.SetActive(showBadge);
+            }
+            if (synergyBadgeText != null && showBadge)
+            {
+                synergyBadgeText.text = summary;
+            }
+
+            if (cellPriceText != null)
+            {
+                bool showPrice = isUnlocked && state != PlantState.Empty && currentPlant != null;
+                cellPriceText.gameObject.SetActive(showPrice);
+                if (showPrice)
+                {
+                    int calcPrice = GetCalculatedSellPrice();
+                    bool hasBonus = synergySellPriceBonus > 0.001f;
+                    cellPriceText.text = hasBonus ? $"<color=#4ade80>{calcPrice} 🪙</color>" : $"{calcPrice} 🪙";
+                }
             }
         }
 
