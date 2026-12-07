@@ -45,7 +45,7 @@ namespace GreenShop.EditorTools
             if (gm != null)
             {
                 var soGm = new SerializedObject(gm);
-                soGm.FindProperty("startingCoins").doubleValue = 15.0; // даем монеты на 3 первых семечка Маргаритки (5*3=15)
+                soGm.FindProperty("startingCoins").doubleValue = 15.0; // старт с 15 монетами
                 soGm.FindProperty("startingIncomePerSecond").doubleValue = 0.0;
                 soGm.ApplyModifiedProperties();
                 EditorUtility.SetDirty(gm);
@@ -58,7 +58,8 @@ namespace GreenShop.EditorTools
                 config = ScriptableObject.CreateInstance<GreenhouseConfig>();
                 config.gridWidth = 5;
                 config.gridHeight = 5;
-                config.startingUnlockedCount = 2;
+                config.startingUnlockedCount = 1;
+                config.startingCellCoords = new Vector2Int(2, 2);
                 config.cellSize = new Vector2(130f, 150f);
                 config.cellSpacing = new Vector2(12f, 12f);
                 config.gridCenterOffset = new Vector2(-180f, 15f);
@@ -153,6 +154,12 @@ namespace GreenShop.EditorTools
                 var oldOverlayCoins = GameObject.Find("Canvas/CoinsLabel");
                 if (oldOverlayCoins != null)
                 {
+                    var tmpOverlay = oldOverlayCoins.GetComponent<TextMeshProUGUI>();
+                    if (tmpOverlay != null)
+                    {
+                        tmpOverlay.text = "15";
+                        EditorUtility.SetDirty(tmpOverlay);
+                    }
                     var soCam = new SerializedObject(camCtrl);
                     soCam.FindProperty("screenSpaceCoins").objectReferenceValue = oldOverlayCoins;
                     soCam.ApplyModifiedProperties();
@@ -197,6 +204,7 @@ namespace GreenShop.EditorTools
             var wateringCanIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_watering_can.png");
             var seedIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_seed.png");
             var arrowRightSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/arrow_right.png");
+            var tooltipPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
 
             // A2. Деньги в левом верхнем углу (30, 36): иконка монеты + число (без "Баланс" и "монет")
             var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(200, 44), new Vector2(30, 36), Color.clear);
@@ -215,8 +223,6 @@ namespace GreenShop.EditorTools
             int w = config.gridWidth;
             int h = config.gridHeight;
             var createdCells = new List<GridCell>();
-            int startingUnlocked = config.startingUnlockedCount;
-            int index = 0;
 
             for (int y = 0; y < h; y++)
             {
@@ -237,12 +243,37 @@ namespace GreenShop.EditorTools
                     // Визуал цветка
                     var flowerVisualGo = CreateCenteredUI("FlowerVisual", cellGo.transform, new Vector2(64, 64), new Vector2(0, 5), Color.white);
                     var flowerVisual = flowerVisualGo.GetComponent<Image>();
+                    flowerVisual.raycastTarget = false;
                     flowerVisualGo.SetActive(false);
+
+                    // Итоговая цена цветка в нижней части карточки клетки
+                    var cellPriceText = CreateCenteredText("CellPrice", cellGo.transform, new Vector2(146, 20), new Vector2(0, -39), "8 🪙", 12, FontStyles.Bold, new Color(0.98f, 0.85f, 0.35f, 1f));
+                    cellPriceText.gameObject.SetActive(false);
+
+                    // Компактная плашка синергий над клеткой (скрыта, если бонусов нет)
+                    var synergyBadgeGo = new GameObject("SynergyBadge", typeof(RectTransform), typeof(Image));
+                    synergyBadgeGo.transform.SetParent(cellGo.transform, false);
+                    var sbRt = synergyBadgeGo.GetComponent<RectTransform>();
+                    sbRt.anchorMin = new Vector2(0.5f, 1f);
+                    sbRt.anchorMax = new Vector2(0.5f, 1f);
+                    sbRt.pivot = new Vector2(0.5f, 0f);
+                    sbRt.sizeDelta = new Vector2(186f, 22f);
+                    sbRt.anchoredPosition = new Vector2(0f, 3f);
+                    var sbImg = synergyBadgeGo.GetComponent<Image>();
+                    sbImg.color = new Color(0.10f, 0.28f, 0.17f, 0.95f);
+                    if (tooltipPanelSprite != null)
+                    {
+                        sbImg.sprite = tooltipPanelSprite;
+                        sbImg.type = Image.Type.Sliced;
+                    }
+                    sbImg.raycastTarget = false;
+                    var synergyBadgeText = CreateCenteredText("Text", synergyBadgeGo.transform, new Vector2(180f, 20f), Vector2.zero, "x1.35 рост", 11, FontStyles.Bold, new Color(0.73f, 0.97f, 0.82f, 1f));
+                    synergyBadgeGo.SetActive(false);
 
                     // Оверлей блокировки (затемнен, значок замка по центру, без текста [X])
                     var lockOverlay = CreateCenteredUI("LockOverlay", cellGo.transform, config.cellSize, Vector2.zero, new Color(0.05f, 0.07f, 0.10f, 0.80f));
                     CreateCenteredUI("LockIcon", lockOverlay.transform, new Vector2(36, 36), Vector2.zero, new Color(0.75f, 0.75f, 0.75f, 0.85f), lockIconSprite);
-                    bool unlocked = (index < startingUnlocked);
+                    bool unlocked = config.IsInitiallyUnlocked(x, y);
                     lockOverlay.SetActive(!unlocked);
 
                     // Полоска времени TimeBar под клеткой (154x24 px, зазор 5 px)
@@ -288,10 +319,12 @@ namespace GreenShop.EditorTools
                     soCell.FindProperty("plantVisual").objectReferenceValue = flowerVisual;
                     soCell.FindProperty("timeBar").objectReferenceValue = timeBar;
                     soCell.FindProperty("lockOverlay").objectReferenceValue = lockOverlay;
+                    soCell.FindProperty("synergyBadgeRoot").objectReferenceValue = synergyBadgeGo;
+                    soCell.FindProperty("synergyBadgeText").objectReferenceValue = synergyBadgeText;
+                    soCell.FindProperty("cellPriceText").objectReferenceValue = cellPriceText;
                     soCell.ApplyModifiedProperties();
 
                     createdCells.Add(cell);
-                    index++;
                 }
             }
 
@@ -501,6 +534,7 @@ namespace GreenShop.EditorTools
             var tooltipPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
             var customerSilhouette = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/customer_silhouette.png");
             var flowerPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
+            var questionSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_question.png");
 
             // Загрузка или создание CustomerConfig
             const string CustConfigPath = "Assets/Data/CustomerConfig.asset";
@@ -620,10 +654,13 @@ namespace GreenShop.EditorTools
             var bubbleGo = CreateCenteredUI("OrderBubble", parent, new Vector2(150f, 130f), new Vector2(370f, 160f), new Color(0.12f, 0.16f, 0.24f, 0.96f), tooltipPanelSprite, Image.Type.Sliced);
             bubbleGo.GetComponent<Image>().raycastTarget = false;
 
-            // Иконка цветка в пузыре
+            // Иконка цветка в пузыре (или '?' для свободного заказа)
             var bubbleIconGo = CreateCenteredUI("PlantIcon", bubbleGo.transform, new Vector2(58f, 58f), new Vector2(0f, 20f), Color.white, flowerPotSprite);
             var bubbleIconImg = bubbleIconGo.GetComponent<Image>();
             bubbleIconImg.raycastTarget = false;
+
+            var questionFallbackText = CreateCenteredText("QuestionFallback", bubbleGo.transform, new Vector2(58f, 58f), new Vector2(0f, 20f), "?", 40, FontStyles.Bold, new Color(0.98f, 0.85f, 0.35f, 1f));
+            questionFallbackText.gameObject.SetActive(false);
 
             // Индикатор терпения
             var patBg = CreateCenteredUI("PatienceBg", bubbleGo.transform, new Vector2(120f, 10f), new Vector2(0f, -24f), new Color(0.08f, 0.10f, 0.15f, 0.95f), frameRectSprite, Image.Type.Sliced);
@@ -643,6 +680,8 @@ namespace GreenShop.EditorTools
             soBubble.FindProperty("plantIcon").objectReferenceValue = bubbleIconImg;
             soBubble.FindProperty("patienceFill").objectReferenceValue = patFillImg;
             soBubble.FindProperty("outOfStockLabel").objectReferenceValue = outOfStockText;
+            soBubble.FindProperty("anyFlowerSprite").objectReferenceValue = questionSprite;
+            soBubble.FindProperty("questionFallbackText").objectReferenceValue = questionFallbackText;
             soBubble.ApplyModifiedProperties();
             bubbleGo.SetActive(false);
 
@@ -681,9 +720,45 @@ namespace GreenShop.EditorTools
             soButtons.ApplyModifiedProperties();
             buttonsRoot.SetActive(false);
 
+            // 8.5. Компактный индикатор активного дебаффа -10% у прилавка (виден даже в перерывах между покупателями)
+            var debuffGo = CreateCenteredUI("SaleDebuffBadge", parent, new Vector2(240f, 34f), new Vector2(330f, -335f), new Color(0.65f, 0.15f, 0.15f, 0.92f), tooltipPanelSprite, Image.Type.Sliced);
+            debuffGo.GetComponent<Image>().raycastTarget = false;
+            var debuffText = CreateCenteredText("Text", debuffGo.transform, new Vector2(228f, 28f), Vector2.zero, "-10% к след. продаже", 14, FontStyles.Bold, new Color(1f, 0.90f, 0.90f, 1f));
+            debuffGo.SetActive(false);
+
+            // 8.6. Визуальный индикатор-таймер Авто-продавца (активируется при покупке «Найм Продавца»)
+            var autoSellerGo = CreateCenteredUI("AutoSellerBadge", parent, new Vector2(210f, 44f), new Vector2(745f, -130f), new Color(0.10f, 0.15f, 0.22f, 0.94f), tooltipPanelSprite, Image.Type.Sliced);
+            autoSellerGo.GetComponent<Image>().raycastTarget = false;
+            var autoBarBg = CreateCenteredUI("BarBg", autoSellerGo.transform, new Vector2(186f, 8f), new Vector2(0f, -11f), new Color(0.05f, 0.08f, 0.12f, 1f), frameRectSprite, Image.Type.Sliced);
+            autoBarBg.GetComponent<Image>().raycastTarget = false;
+            var autoBarFillGo = CreateCenteredUI("Fill", autoBarBg.transform, new Vector2(182f, 5f), Vector2.zero, new Color(0.29f, 0.87f, 0.50f, 1f));
+            var autoBarFill = autoBarFillGo.GetComponent<Image>();
+            autoBarFill.type = Image.Type.Filled;
+            autoBarFill.fillMethod = Image.FillMethod.Horizontal;
+            autoBarFill.fillAmount = 0f;
+            autoBarFill.raycastTarget = false;
+            var autoSellerText = CreateCenteredText("Label", autoSellerGo.transform, new Vector2(194f, 22f), new Vector2(0f, 7f), "Продавец: готов", 13, FontStyles.Bold, Color.white);
+            autoSellerGo.SetActive(false);
+
             // 9. Настройка CustomerManager
             customerManager.SetupReferences(custConfig, customerComp, orderBubbleComp, counterButtonsComp,
-                doorPoint, counterPoint, exitPoint, plantDb);
+                doorPoint, counterPoint, exitPoint, plantDb, debuffGo, debuffText,
+                autoSellerGo, autoBarFill, autoSellerText);
+        }
+
+        private static Sprite EnsureSpriteAsset(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 100;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static void BuildUpgradesUI(Transform parent, UpgradeManager manager, PlantDatabase plantDb)
@@ -691,16 +766,19 @@ namespace GreenShop.EditorTools
             // 1. Загружаем спрайты
             var frameRectSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/frame_rect.png");
             var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/circle.png");
+            var circleOutlineSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/circle_outline.png");
             var availableRingSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/node_ring_available.png");
             var coinIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_coin.png");
             var lockIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_lock.png");
             var arrowUpSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/arrow_up.png");
             var tooltipPointerSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_pointer.png");
-            var flowerPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
-            var flowerGraySprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_gray.png");
+            var flowerPotSprite = EnsureSpriteAsset("Assets/Art/UI/figma_growth_pot_purchased.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
+            var flowerGraySprite = EnsureSpriteAsset("Assets/Art/UI/figma_growth_pot.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_gray.png");
+            var tradeBagSprite = EnsureSpriteAsset("Assets/Art/UI/figma_trade_bag_purchased.png") ?? flowerPotSprite;
+            var tradeBagGraySprite = EnsureSpriteAsset("Assets/Art/UI/figma_trade_bag.png") ?? flowerGraySprite;
             var tooltipPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
 
-            // 2. Загружаем или создаём TreeStyle
+            // 2. Загружаем или создаём TreeStyle с палитрой Figma 156:1143
             var style = AssetDatabase.LoadAssetAtPath<TreeStyle>("Assets/Data/TreeStyle.asset");
             if (style == null)
             {
@@ -725,18 +803,20 @@ namespace GreenShop.EditorTools
             contentRt.sizeDelta = new Vector2(1920f, 1030f);
             contentRt.anchoredPosition = Vector2.zero;
 
-            // Двухцветный фон (РОСТ: зеленый, УЮТ и ТОРГОВЛЯ: серый)
+            // Трёхцветный фон по Figma (РОСТ: зелёный #3F7C41, УЮТ: серый #BDBDBD, ТОРГОВЛЯ: жёлтый #EAE55A)
             var bgGraphic = contentGo.GetComponent<TreeBackgroundGraphic>();
             bgGraphic.raycastTarget = false;
             bgGraphic.SetStyle(style);
 
-            // Крупные подписи регионов
-            var lblGrowth = CreateTopLeftText("Label_Growth", contentGo.transform, new Vector2(200, 50), new Vector2(422f - 100f, 772f - 25f), "РОСТ", 32, FontStyles.Bold, new Color(0.10f, 0.22f, 0.12f, 0.75f));
+            // Подписи регионов и центральная заглушка «В разработке» в УЮТ
+            var lblGrowth = CreateTopLeftText("Label_Growth", contentGo.transform, new Vector2(180, 44), new Vector2(20f, 965f), "РОСТ", 24, FontStyles.Bold, Color.black);
             lblGrowth.raycastTarget = false;
-            var lblComfort = CreateTopLeftText("Label_Comfort", contentGo.transform, new Vector2(200, 50), new Vector2(1114f - 100f, 608f - 25f), "УЮТ", 32, FontStyles.Bold, new Color(0.35f, 0.35f, 0.35f, 0.75f));
+            var lblComfort = CreateTopLeftText("Label_Comfort", contentGo.transform, new Vector2(180, 44), new Vector2(1030f, 595f), "УЮТ", 24, FontStyles.Bold, Color.black);
             lblComfort.raycastTarget = false;
-            var lblTrade = CreateTopLeftText("Label_Trade", contentGo.transform, new Vector2(260, 50), new Vector2(1613f - 130f, 917f - 25f), "ТОРГОВЛЯ", 32, FontStyles.Bold, new Color(0.35f, 0.35f, 0.35f, 0.75f));
+            var lblTrade = CreateTopLeftText("Label_Trade", contentGo.transform, new Vector2(220, 44), new Vector2(1690f, 965f), "ТОРГОВЛЯ", 24, FontStyles.Bold, Color.black);
             lblTrade.raycastTarget = false;
+            var lblInDev = CreateTopLeftText("Label_ComfortInDev", contentGo.transform, new Vector2(520, 110), new Vector2(770f, 340f), "В разработке", 64, FontStyles.Normal, Color.black);
+            lblInDev.raycastTarget = false;
 
             // Контейнер линий связей (рендерится под узлами)
             var linesContainer = new GameObject("LinesContainer", typeof(RectTransform));
@@ -760,8 +840,8 @@ namespace GreenShop.EditorTools
             var tooltip = CreateTooltipUI(contentGo.transform, style, tooltipPanelSprite, frameRectSprite, tooltipPointerSprite, coinIconSprite);
 
             // B1. Верхняя полоса на всю ширину (1920x50, y=0..50) с контурным треугольником ▲
-            var topBarGo = CreateTopLeftUI("Btn_UpgradesToShop", parent, new Vector2(1920, 50), Vector2.zero, new Color(0.20f, 0.22f, 0.25f, 0.98f));
-            var arrowIcon = CreateCenteredUI("ArrowIcon", topBarGo.transform, new Vector2(140, 36), Vector2.zero, Color.white, arrowUpSprite);
+            var topBarGo = CreateTopLeftUI("Btn_UpgradesToShop", parent, new Vector2(1920, 50), Vector2.zero, new Color(0.294f, 0.290f, 0.290f, 1f));
+            var arrowIcon = CreateCenteredUI("ArrowIcon", topBarGo.transform, new Vector2(180, 34), Vector2.zero, new Color(0.92f, 0.92f, 0.92f, 1f), arrowUpSprite);
             arrowIcon.GetComponent<Image>().raycastTarget = false;
 
             var topBtn = topBarGo.AddComponent<Button>();
@@ -771,23 +851,26 @@ namespace GreenShop.EditorTools
             soEdge.ApplyModifiedProperties();
 
             // B1. Счётчик монет в левом верхнем углу под полосой (24, 65): крупное число + жёлтая монета
-            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(240, 44), new Vector2(24, 65), Color.clear);
+            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(320, 44), new Vector2(24, 65), Color.clear);
             coinsHudGo.GetComponent<Image>().raycastTarget = false;
             var hlg = coinsHudGo.AddComponent<HorizontalLayoutGroup>();
             hlg.childAlignment = TextAnchor.MiddleLeft;
             hlg.spacing = 10f;
-            hlg.childControlWidth = false;
+            hlg.childControlWidth = true;
             hlg.childControlHeight = false;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "15", 34, FontStyles.Bold, new Color(0.08f, 0.12f, 0.10f, 1f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "15", 34, FontStyles.Bold, Color.black, TextAlignmentOptions.MidlineLeft);
             coinsLabel.raycastTarget = false;
             var csf = coinsLabel.gameObject.AddComponent<ContentSizeFitter>();
             csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(36, 36), Vector2.zero, Color.white, coinIconSprite);
             coinIconGo.GetComponent<Image>().raycastTarget = false;
+            var coinLe = coinIconGo.AddComponent<LayoutElement>();
+            coinLe.preferredWidth = 36f;
+            coinLe.preferredHeight = 36f;
 
             // Плавающий текст обратной связи (Feedback)
             var feedbackLabel = CreateTopLeftText("FloatingFeedback", parent, new Vector2(800, 50), new Vector2(560, 480), string.Empty, 24, FontStyles.Bold, new Color(1f, 0.85f, 0.35f));
@@ -797,13 +880,16 @@ namespace GreenShop.EditorTools
             // B5. Контроллер карты UpgradeMapView
             var mapView = viewportGo.AddComponent<UpgradeMapView>();
 
-            // Создаем полный граф узлов по таблице из ТЗ
+            // Создаем узлы карты по Figma 156:1143 + Этап 6
             var nodesList = GetInitialTreeNodes();
             var nodeViews = new Dictionary<string, UpgradeNodeView>();
 
             foreach (var nodeData in nodesList)
             {
-                var view = CreateNodeUI(nodesContainer.transform, nodeData, style, circleSprite, availableRingSprite, flowerPotSprite, flowerGraySprite, lockIconSprite);
+                bool isTrade = nodeData.branch == TreeBranch.Trade;
+                var purchasedIcon = isTrade ? tradeBagSprite : flowerPotSprite;
+                var grayIcon = isTrade ? tradeBagGraySprite : flowerGraySprite;
+                var view = CreateNodeUI(nodesContainer.transform, nodeData, style, circleSprite, circleOutlineSprite, availableRingSprite, purchasedIcon, grayIcon, lockIconSprite);
                 mapView.RegisterNode(view);
                 nodeViews[nodeData.id] = view;
             }
@@ -845,7 +931,7 @@ namespace GreenShop.EditorTools
         {
             var list = new List<TreeNodeData>();
 
-            // Корень: внизу по центру (0.45, 0.985)
+            // Корень: внизу по центру границы РОСТ / УЮТ / ТОРГОВЛЯ (Figma 156:1153)
             list.Add(new TreeNodeData
             {
                 id = "root",
@@ -853,19 +939,20 @@ namespace GreenShop.EditorTools
                 description = "Центр вашего цветочного бизнеса.",
                 cost = 0,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.45f, 0.985f),
+                mapPosition = new Vector2(0.447f, 1.00f),
                 isPlaceholder = false
             });
 
-            // РОСТ:
+            // ВЕТКА «РОСТ» (линейные цепочки в зелёном регионе по Figma 156:1143 + Этап 6.2):
             list.Add(new TreeNodeData
             {
-                id = "pot_2",
-                title = "Второй горшок",
-                description = "Открывает дополнительный стол-горшок #2 в оранжерее.",
+                id = "new_bed",
+                title = "Новая грядка",
+                description = "Открывает следующую грядку в оранжерее (спиралью от центра).",
                 cost = 20,
+                levelCosts = new List<int> { 20, 65, 180, 420, 950, 2100, 4500 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.37f, 0.80f),
+                mapPosition = new Vector2(0.340f, 0.870f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -873,12 +960,24 @@ namespace GreenShop.EditorTools
             list.Add(new TreeNodeData
             {
                 id = "seed_lavender",
-                title = "Семена Лаванды",
+                title = "Селекция I: Лаванда",
                 description = "Разблокирует посадку Лаванды и заказы покупателей.",
-                cost = 35,
+                cost = 40,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.31f, 0.57f),
-                prerequisiteIds = new List<string> { "pot_2" },
+                mapPosition = new Vector2(0.347f, 0.720f),
+                prerequisiteIds = new List<string> { "root" },
+                isPlaceholder = false
+            });
+
+            list.Add(new TreeNodeData
+            {
+                id = "seed_sunflower",
+                title = "Селекция II: Подсолнух",
+                description = "Разблокирует посадку Подсолнуха и заказы покупателей.",
+                cost = 180,
+                branch = TreeBranch.Growth,
+                mapPosition = new Vector2(0.310f, 0.565f),
+                prerequisiteIds = new List<string> { "seed_lavender" },
                 isPlaceholder = false
             });
 
@@ -886,39 +985,15 @@ namespace GreenShop.EditorTools
             {
                 id = "fertilizer_boost",
                 title = "Минеральный концентрат",
-                description = "Ускоряет базовый рост всех растений на +25%.",
-                cost = 50,
+                description = "Увеличивает срез времени от удобрения на +10% (итого 25%).",
+                cost = 150,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.20f, 0.61f),
-                prerequisiteIds = new List<string> { "seed_lavender" },
+                mapPosition = new Vector2(0.225f, 0.895f),
+                prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
 
-            list.Add(new TreeNodeData
-            {
-                id = "pot_3",
-                title = "Третий горшок",
-                description = "Открывает горшок #3 для одновременного выращивания.",
-                cost = 65,
-                branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.09f, 0.63f),
-                prerequisiteIds = new List<string> { "fertilizer_boost" },
-                isPlaceholder = false
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "growth_edge",
-                title = "Новые просторы",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Growth,
-                mapPosition = new Vector2(-0.03f, 0.50f),
-                prerequisiteIds = new List<string> { "pot_3" },
-                isPlaceholder = true
-            });
-
-            // ТОРГОВЛЯ:
+            // ВЕТКА «ТОРГОВЛЯ» (линейная последовательная цепочка на жёлтом регионе по Figma 156:1143 + Этап 6.3):
             list.Add(new TreeNodeData
             {
                 id = "fast_customers",
@@ -926,187 +1001,61 @@ namespace GreenShop.EditorTools
                 description = "Покупатели приходят к прилавку в 2 раза быстрее.",
                 cost = 60,
                 branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.59f, 0.86f),
+                mapPosition = new Vector2(0.548f, 0.933f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
 
             list.Add(new TreeNodeData
             {
-                id = "t2",
-                title = "Витрина сувениров",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
+                id = "craft_packaging",
+                title = "Крафтовая упаковка",
+                description = "Увеличивает базовую цену продажи всех цветов на +10%.",
+                cost = 80,
                 branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.72f, 0.92f),
+                mapPosition = new Vector2(0.614f, 0.844f),
                 prerequisiteIds = new List<string> { "fast_customers" },
-                isPlaceholder = true
+                isPlaceholder = false
             });
 
             list.Add(new TreeNodeData
             {
-                id = "t3",
-                title = "Рекламный щит",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
+                id = "extra_shelves",
+                title = "Дополнительные полки",
+                description = "Расширяет вместимость витрины: 6 -> 9 -> 12 слотов.",
+                cost = 60,
+                levelCosts = new List<int> { 60, 280 },
+                levelDescriptions = new List<string>
+                {
+                    "Уровень 1: расширяет витрину с 6 до 9 слотов.",
+                    "Уровень 2: расширяет витрину с 9 до 12 слотов."
+                },
                 branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.79f, 0.78f),
-                prerequisiteIds = new List<string> { "t2" },
-                isPlaceholder = true
+                mapPosition = new Vector2(0.689f, 0.910f),
+                prerequisiteIds = new List<string> { "craft_packaging" },
+                isPlaceholder = false
             });
 
             list.Add(new TreeNodeData
             {
-                id = "t4",
-                title = "Оптовые поставки",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
+                id = "auto_seller",
+                title = "Найм Продавца",
+                description = "Продавец у кассы автоматически продаёт подходящий цветок раз в 10 сек.",
+                cost = 450,
                 branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.84f, 0.64f),
-                prerequisiteIds = new List<string> { "t3" },
-                isPlaceholder = true
+                mapPosition = new Vector2(0.788f, 0.910f),
+                prerequisiteIds = new List<string> { "extra_shelves" },
+                isPlaceholder = false
             });
 
-            list.Add(new TreeNodeData
-            {
-                id = "t5",
-                title = "Торговый караван",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.85f, 0.42f),
-                prerequisiteIds = new List<string> { "t4" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "t6",
-                title = "Ярмарочный прилавок",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.91f, 0.86f),
-                prerequisiteIds = new List<string> { "t4" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "t7",
-                title = "Гильдия купцов",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Trade,
-                mapPosition = new Vector2(0.98f, 0.67f),
-                prerequisiteIds = new List<string> { "t5", "t6" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "trade_edge",
-                title = "Морской экспорт",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Trade,
-                mapPosition = new Vector2(1.05f, 0.80f),
-                prerequisiteIds = new List<string> { "t6" },
-                isPlaceholder = true
-            });
-
-            // УЮТ:
-            list.Add(new TreeNodeData
-            {
-                id = "u1",
-                title = "Тёплый свет",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.47f, 0.62f),
-                prerequisiteIds = new List<string> { "root" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "u2",
-                title = "Мягкий ковёр",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.52f, 0.46f),
-                prerequisiteIds = new List<string> { "u1" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "u3",
-                title = "Ароматная мята",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.55f, 0.30f),
-                prerequisiteIds = new List<string> { "u2" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "u6",
-                title = "Уголок чая",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.56f, 0.16f),
-                prerequisiteIds = new List<string> { "u3" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "u5",
-                title = "Книжная полка",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.69f, 0.28f),
-                prerequisiteIds = new List<string> { "u6" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "u4",
-                title = "Кошачья лежанка",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.65f, 0.49f),
-                prerequisiteIds = new List<string> { "u5" },
-                isPlaceholder = true
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "comfort_edge",
-                title = "Мансарда",
-                description = "Скоро в следующих обновлениях.",
-                cost = 0,
-                branch = TreeBranch.Comfort,
-                mapPosition = new Vector2(0.52f, 0.05f),
-                prerequisiteIds = new List<string> { "u6" },
-                isPlaceholder = true
-            });
-
+            // ВЕТКА «УЮТ» закрыта неинтерактивной заглушкой «В разработке» (без узлов).
             return list;
         }
 
-        private static UpgradeNodeView CreateNodeUI(Transform parent, TreeNodeData data, TreeStyle style, Sprite circleSprite, Sprite ringSprite, Sprite flowerPotSprite, Sprite grayFlowerSprite, Sprite lockSprite)
+        private static UpgradeNodeView CreateNodeUI(Transform parent, TreeNodeData data, TreeStyle style, Sprite circleSprite, Sprite circleOutlineSprite, Sprite ringSprite, Sprite purchasedIconSprite, Sprite grayIconSprite, Sprite lockSprite)
         {
             bool isRoot = data.id == "root";
-            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 100f) : (style != null ? style.nodeDiameter : 85f);
+            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 96f) : (style != null ? style.nodeDiameter : 90f);
 
             var nodeGo = new GameObject($"Node_{data.id}", typeof(RectTransform), typeof(Image));
             nodeGo.transform.SetParent(parent, false);
@@ -1123,25 +1072,60 @@ namespace GreenShop.EditorTools
             bgImg.color = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
             bgImg.raycastTarget = true;
 
-            // 2. Зелёное контурное кольцо (Available)
-            var ringGo = CreateCenteredUI("RingAvailable", nodeGo.transform, new Vector2(diameter + 6f, diameter + 6f), Vector2.zero, Color.white, ringSprite);
+            // 1.5 Сегментированное кольцо для многоуровневых узлов (или простое кольцо Available для одноуровневых)
+            var segmentImages = new List<Image>();
+            if (!isRoot && data.MaxLevel > 1)
+            {
+                int segCount = data.MaxLevel;
+                float gapFrac = 0.018f;
+                float segFill = Mathf.Max(0.03f, (1f / segCount) - gapFrac);
+                float angleStep = 360f / segCount;
+
+                for (int i = 0; i < segCount; i++)
+                {
+                    var segGo = CreateCenteredUI($"LevelSeg_{i}", nodeGo.transform, new Vector2(diameter + 10f, diameter + 10f), Vector2.zero, new Color(0.16f, 0.16f, 0.16f, 0.95f), circleOutlineSprite);
+                    var segImg = segGo.GetComponent<Image>();
+                    segImg.type = Image.Type.Filled;
+                    segImg.fillMethod = Image.FillMethod.Radial360;
+                    segImg.fillOrigin = (int)Image.Origin360.Top;
+                    segImg.fillClockwise = true;
+                    segImg.fillAmount = segFill;
+                    segImg.raycastTarget = false;
+                    segGo.transform.localRotation = Quaternion.Euler(0f, 0f, -i * angleStep);
+                    segmentImages.Add(segImg);
+                }
+            }
+
+            // 2. Зелёное контурное кольцо (Available — для одноуровневых узлов)
+            var ringGo = CreateCenteredUI("RingAvailable", nodeGo.transform, new Vector2(diameter + 8f, diameter + 8f), Vector2.zero, Color.white, ringSprite);
             var ringImg = ringGo.GetComponent<Image>();
             ringImg.raycastTarget = false;
             ringGo.SetActive(false);
 
-            // 3. Иконка цветка в горшке
-            var iconGo = CreateCenteredUI("Icon", nodeGo.transform, new Vector2(diameter * 0.70f, diameter * 0.70f), Vector2.zero, Color.white, grayFlowerSprite);
-            var iconImg = iconGo.GetComponent<Image>();
-            iconImg.raycastTarget = false;
+            // 3. Круглая маска для иконки Figma внутри узла
+            var maskGo = CreateCenteredUI("IconMask", nodeGo.transform, new Vector2(diameter - 4f, diameter - 4f), Vector2.zero, Color.white, circleSprite);
+            maskGo.GetComponent<Image>().raycastTarget = false;
+            var maskComp = maskGo.AddComponent<Mask>();
+            maskComp.showMaskGraphic = false;
 
-            // 4. Замок для заблокированных
+            var iconGo = CreateCenteredUI("Icon", maskGo.transform, new Vector2(diameter, diameter), Vector2.zero, Color.white, grayIconSprite);
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+            maskGo.SetActive(!isRoot);
+
+            // Чёрный контур вокруг круга (как в Figma)
+            var borderGo = CreateCenteredUI("BorderOutline", nodeGo.transform, new Vector2(diameter, diameter), Vector2.zero, new Color(0.10f, 0.10f, 0.10f, 1f), circleOutlineSprite);
+            borderGo.GetComponent<Image>().raycastTarget = false;
+
+            // 4. Замок для заблокированных (резерв)
             var lockGo = CreateCenteredUI("LockIcon", nodeGo.transform, new Vector2(24, 24), Vector2.zero, new Color(0.7f, 0.7f, 0.7f, 0.9f), lockSprite);
             var lockImg = lockGo.GetComponent<Image>();
             lockImg.raycastTarget = false;
             lockGo.SetActive(false);
 
             var view = nodeGo.AddComponent<UpgradeNodeView>();
-            view.Setup(data, isRoot ? UpgradeNodeState.Purchased : UpgradeNodeState.Locked, style, flowerPotSprite, grayFlowerSprite);
+            view.Setup(data, isRoot ? UpgradeNodeState.Purchased : UpgradeNodeState.Locked, style, purchasedIconSprite, grayIconSprite);
 
             var so = new SerializedObject(view);
             so.FindProperty("rectTransform").objectReferenceValue = rt;
@@ -1149,9 +1133,16 @@ namespace GreenShop.EditorTools
             so.FindProperty("ringImage").objectReferenceValue = ringImg;
             so.FindProperty("iconImage").objectReferenceValue = iconImg;
             so.FindProperty("lockIcon").objectReferenceValue = lockImg;
-            so.FindProperty("purchasedIcon").objectReferenceValue = flowerPotSprite;
-            so.FindProperty("grayIcon").objectReferenceValue = grayFlowerSprite;
+            so.FindProperty("purchasedIcon").objectReferenceValue = purchasedIconSprite;
+            so.FindProperty("grayIcon").objectReferenceValue = grayIconSprite;
             so.FindProperty("style").objectReferenceValue = style;
+
+            var segProp = so.FindProperty("levelSegmentImages");
+            segProp.arraySize = segmentImages.Count;
+            for (int i = 0; i < segmentImages.Count; i++)
+            {
+                segProp.GetArrayElementAtIndex(i).objectReferenceValue = segmentImages[i];
+            }
             so.ApplyModifiedProperties();
 
             return view;
@@ -1180,13 +1171,13 @@ namespace GreenShop.EditorTools
 
         private static UpgradeTooltip CreateTooltipUI(Transform parent, TreeStyle style, Sprite bgSprite, Sprite borderSprite, Sprite pointerSprite, Sprite coinSprite)
         {
-            var tooltipGo = CreateTopLeftUI("Tooltip", parent, new Vector2(263, 115), Vector2.zero, style.tooltipBgColor, bgSprite, Image.Type.Sliced);
+            var tooltipGo = CreateTopLeftUI("Tooltip", parent, new Vector2(276, 130), Vector2.zero, style.tooltipBgColor, bgSprite, Image.Type.Sliced);
             var rootRt = tooltipGo.GetComponent<RectTransform>();
             var bgImg = tooltipGo.GetComponent<Image>();
             bgImg.raycastTarget = false;
 
             // Контурная рамка вокруг тултипа
-            var borderGo = CreateCenteredUI("Border", tooltipGo.transform, new Vector2(263, 115), Vector2.zero, style.tooltipBorderColor, borderSprite, Image.Type.Sliced);
+            var borderGo = CreateCenteredUI("Border", tooltipGo.transform, new Vector2(276, 130), Vector2.zero, style.tooltipBorderColor, borderSprite, Image.Type.Sliced);
             var borderRt = borderGo.GetComponent<RectTransform>();
             borderRt.anchorMin = Vector2.zero;
             borderRt.anchorMax = Vector2.one;
@@ -1201,20 +1192,20 @@ namespace GreenShop.EditorTools
             tailImg.raycastTarget = false;
 
             // Title - белый жирный
-            var title = CreateTopLeftText("Title", tooltipGo.transform, new Vector2(235, 24), new Vector2(14, 12), "Чернозем", 17, FontStyles.Bold, Color.white, TextAlignmentOptions.TopLeft);
+            var title = CreateTopLeftText("Title", tooltipGo.transform, new Vector2(248, 24), new Vector2(14, 10), "Чернозем", 16, FontStyles.Bold, Color.white, TextAlignmentOptions.TopLeft);
 
             // Description - контрастный белый
-            var desc = CreateTopLeftText("Description", tooltipGo.transform, new Vector2(235, 36), new Vector2(14, 38), "+ 10% скорость роста", 14, FontStyles.Normal, new Color(0.92f, 0.94f, 0.96f, 1f), TextAlignmentOptions.TopLeft);
+            var desc = CreateTopLeftText("Description", tooltipGo.transform, new Vector2(248, 52), new Vector2(14, 36), "+ 10% скорость роста", 13, FontStyles.Normal, new Color(0.92f, 0.94f, 0.96f, 1f), TextAlignmentOptions.TopLeft);
 
             // Price Row
-            var priceRow = CreateTopLeftUI("PriceRow", tooltipGo.transform, new Vector2(235, 26), new Vector2(14, 76), Color.clear);
+            var priceRow = CreateTopLeftUI("PriceRow", tooltipGo.transform, new Vector2(248, 26), new Vector2(14, 92), Color.clear);
             priceRow.GetComponent<Image>().raycastTarget = false;
             var coinIcon = CreateTopLeftUI("CoinIcon", priceRow.transform, new Vector2(22, 22), new Vector2(0, 2), Color.white, coinSprite);
             coinIcon.GetComponent<Image>().raycastTarget = false;
             var priceText = CreateTopLeftText("PriceText", priceRow.transform, new Vector2(100, 24), new Vector2(28, 0), "50", 17, FontStyles.Bold, new Color(0.98f, 0.82f, 0.22f), TextAlignmentOptions.MidlineLeft);
 
             // Status Text
-            var statusText = CreateTopLeftText("StatusText", tooltipGo.transform, new Vector2(235, 24), new Vector2(14, 76), "Куплено", 15, FontStyles.Bold, new Color(0.29f, 0.87f, 0.50f), TextAlignmentOptions.MidlineLeft);
+            var statusText = CreateTopLeftText("StatusText", tooltipGo.transform, new Vector2(248, 24), new Vector2(14, 92), "Куплено", 15, FontStyles.Bold, new Color(0.29f, 0.87f, 0.50f), TextAlignmentOptions.MidlineLeft);
             statusText.gameObject.SetActive(false);
 
             var tooltip = tooltipGo.AddComponent<UpgradeTooltip>();

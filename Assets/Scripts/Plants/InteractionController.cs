@@ -223,6 +223,10 @@ namespace GreenShop
                 {
                     cursorTooltip.text = string.Empty;
                 }
+                if (currentItem.IsNone && cursorFollower != null)
+                {
+                    cursorFollower.gameObject.SetActive(false);
+                }
             }
         }
 
@@ -302,8 +306,9 @@ namespace GreenShop
             PlantData harvested = cell.Harvest();
             if (harvested != null && ShopInventory.Instance != null)
             {
-                ShopInventory.Instance.AddFlower(harvested);
-                ShowFloatingFeedback($"Собран цветок «{harvested.PlantName}»!");
+                int calculatedPrice = cell.LastHarvestedSellPrice > 0 ? cell.LastHarvestedSellPrice : harvested.SellPrice;
+                ShopInventory.Instance.TryAddFlower(harvested, calculatedPrice, 1);
+                ShowFloatingFeedback($"Собран цветок «{harvested.PlantName}» ({calculatedPrice} 🪙)!");
             }
         }
 
@@ -314,7 +319,23 @@ namespace GreenShop
             if (currentItem.IsNone)
             {
                 cell.SetHighlight(CellHighlight.None);
-                if (cursorTooltip != null) cursorTooltip.text = string.Empty;
+                if (cursorTooltip != null)
+                {
+                    if (cell.IsUnlocked && cell.State != PlantState.Empty && cell.CurrentPlant != null)
+                    {
+                        int calcPrice = cell.GetCalculatedSellPrice();
+                        string bonusSummary = cell.GetSynergySummaryText();
+                        string bonusLine = string.IsNullOrEmpty(bonusSummary) ? string.Empty : $" ({bonusSummary})";
+                        cursorTooltip.text = $"{cell.CurrentPlant.PlantName}: продажа {calcPrice} 🪙{bonusLine}";
+                        if (cursorFollower != null) cursorFollower.gameObject.SetActive(true);
+                        if (cursorIcon != null) cursorIcon.gameObject.SetActive(false);
+                    }
+                    else
+                    {
+                        cursorTooltip.text = string.Empty;
+                        if (cursorFollower != null) cursorFollower.gameObject.SetActive(false);
+                    }
+                }
                 return;
             }
 
@@ -335,10 +356,12 @@ namespace GreenShop
             if (currentItem.IsNone)
             {
                 cursorFollower.gameObject.SetActive(false);
+                if (cursorIcon != null) cursorIcon.gameObject.SetActive(true);
                 return;
             }
 
             cursorFollower.gameObject.SetActive(true);
+            if (cursorIcon != null) cursorIcon.gameObject.SetActive(true);
 
             if (cursorIcon != null)
             {

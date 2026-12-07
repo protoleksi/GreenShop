@@ -59,9 +59,14 @@ namespace GreenShop
 
         public void Show(PlantData plant, bool inStock)
         {
+            Show(plant, inStock, false, -1);
+        }
+
+        public void Show(PlantData plant, bool inStock, bool isAnyFlower, int overridePrice = -1)
+        {
             InitListeners();
             isBusy = false;
-            UpdateState(plant, inStock);
+            UpdateState(plant, inStock, isAnyFlower, overridePrice);
 
             if (buttonsRoot != null)
             {
@@ -70,6 +75,11 @@ namespace GreenShop
         }
 
         public void UpdateState(PlantData plant, bool inStock)
+        {
+            UpdateState(plant, inStock, false, -1);
+        }
+
+        public void UpdateState(PlantData plant, bool inStock, bool isAnyFlower, int overridePrice = -1)
         {
             if (isBusy) return;
 
@@ -85,7 +95,7 @@ namespace GreenShop
 
             if (sellButtonText != null)
             {
-                int price = plant != null ? plant.SellPrice : 0;
+                int price = overridePrice >= 0 ? overridePrice : (plant != null ? plant.SellPrice : 0);
                 sellButtonText.text = inStock ? $"Продать (+{price} 🪙)" : "Нет на витрине";
             }
 

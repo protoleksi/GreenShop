@@ -49,6 +49,9 @@ namespace GreenShop
         [Tooltip("Через сколько секунд роста требуется полив (0 = не просит воды).")]
         [SerializeField, Min(0f)] private float needsWaterTime = 0f;
 
+        [Tooltip("Повторять ли требование полива каждые needsWaterTime секунд (например, Подсолнух на 15-й и 30-й сек).")]
+        [SerializeField] private bool repeatWatering = false;
+
         [Tooltip("Время на полив до засыхания в секундах (по ТЗ: Лаванда 10с, Подсолнух 20с). Механика засыхания опциональна.")]
         [SerializeField, Min(0f)] private float waterPatienceTime = 20f;
 
@@ -74,6 +77,7 @@ namespace GreenShop
         public int Price => SellPrice;
         public int XpReward => xpReward;
         public float NeedsWaterTime => needsWaterTime;
+        public bool RepeatWatering => repeatWatering;
         public float WaterPatienceTime => waterPatienceTime;
         public PlantRole Role => role;
         public Season Season => season;

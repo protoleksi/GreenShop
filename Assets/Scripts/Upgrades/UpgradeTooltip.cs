@@ -55,16 +55,18 @@ namespace GreenShop
             bool isAvailable = node.IsAvailable;
             bool isPlaceholder = data.isPlaceholder;
 
-            // Текст заголовка и описания
+            // Текст заголовка и описания (для многоуровневых узлов показываем текущий уровень)
             if (titleText != null)
             {
-                titleText.text = data.title;
+                string levelSuffix = data.MaxLevel > 1 ? $" ({Mathf.Min(node.CurrentLevel, data.MaxLevel)}/{data.MaxLevel})" : string.Empty;
+                titleText.text = $"{data.title}{levelSuffix}";
                 titleText.color = Color.white;
             }
 
             if (descriptionText != null)
             {
-                descriptionText.text = !string.IsNullOrEmpty(data.description) ? data.description : "";
+                string desc = data.GetDescriptionForLevel(node.CurrentLevel);
+                descriptionText.text = !string.IsNullOrEmpty(desc) ? desc : "";
                 descriptionText.color = new Color(0.92f, 0.94f, 0.96f, 1f);
             }
 
@@ -93,7 +95,7 @@ namespace GreenShop
                 if (priceRow != null)
                 {
                     priceRow.SetActive(true);
-                    UpdatePriceDisplay(data.cost);
+                    UpdatePriceDisplay(data.GetCostForLevel(node.CurrentLevel));
                 }
             }
             else

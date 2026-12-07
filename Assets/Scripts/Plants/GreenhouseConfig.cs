@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GreenShop
@@ -17,8 +18,11 @@ namespace GreenShop
         [Range(1, 10)] public int gridHeight = 5;
 
         [Header("Стартовое состояние")]
-        [Tooltip("Количество открытых клеток при старте новой игры.")]
-        public int startingUnlockedCount = 2;
+        [Tooltip("Количество открытых клеток при старте новой игры (по умолчанию 1 — центральная клетка).")]
+        public int startingUnlockedCount = 1;
+
+        [Tooltip("Координаты стартовой клетки (центр сетки 5x5: X=2, Y=2).")]
+        public Vector2Int startingCellCoords = new Vector2Int(2, 2);
 
         [Header("Раскладка сетки по вайрфрейму (1920x1080)")]
         [Tooltip("Размер одной клетки в пикселях Canvas (вайрфрейм: 154x101).")]
@@ -52,5 +56,74 @@ namespace GreenShop
 
         [Tooltip("Максимальное число удобрений на одно растение (по умолчанию 1).")]
         public int maxFertilizerPerPlant = 1;
+
+        /// <summary>
+        /// Возвращает порядок координат клеток сетки спиралью от стартового центра (2, 2).
+        /// </summary>
+        public List<Vector2Int> GetSpiralUnlockOrder()
+        {
+            int w = Mathf.Max(1, gridWidth);
+            int h = Mathf.Max(1, gridHeight);
+            int total = w * h;
+            var result = new List<Vector2Int>(total);
+            var visited = new bool[w, h];
+
+            int cx = Mathf.Clamp(startingCellCoords.x, 0, w - 1);
+            int cy = Mathf.Clamp(startingCellCoords.y, 0, h - 1);
+
+            void TryAdd(int px, int py)
+            {
+                if (px >= 0 && px < w && py >= 0 && py < h && !visited[px, py])
+                {
+                    visited[px, py] = true;
+                    result.Add(new Vector2Int(px, py));
+                }
+            }
+
+            TryAdd(cx, cy);
+
+            // По часовой стрелке: вправо, вниз, влево, вверх
+            int[] dx = { 1, 0, -1, 0 };
+            int[] dy = { 0, 1, 0, -1 };
+
+            int x = cx;
+            int y = cy;
+            int stepLength = 1;
+            int dir = 0;
+
+            while (result.Count < total)
+            {
+                for (int repeat = 0; repeat < 2 && result.Count < total; repeat++)
+                {
+                    for (int s = 0; s < stepLength && result.Count < total; s++)
+                    {
+                        x += dx[dir];
+                        y += dy[dir];
+                        TryAdd(x, y);
+                    }
+                    dir = (dir + 1) % 4;
+                }
+                stepLength++;
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Проверяет, должна ли клетка (x, y) быть открыта на старте новой игры.
+        /// </summary>
+        public bool IsInitiallyUnlocked(int x, int y)
+        {
+            int count = Mathf.Max(1, startingUnlockedCount);
+            var order = GetSpiralUnlockOrder();
+            for (int i = 0; i < Mathf.Min(count, order.Count); i++)
+            {
+                if (order[i].x == x && order[i].y == y)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 }
