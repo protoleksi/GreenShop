@@ -24,9 +24,11 @@ namespace GreenShop
         private GridCell[,] cells;
         private readonly List<GridCell> allCellsList = new List<GridCell>();
         private readonly List<ICellEffect> cellEffects = new List<ICellEffect>();
+        private GridSynergyEffect synergyEffect;
 
         public GreenhouseConfig Config => config;
         public IReadOnlyList<GridCell> AllCells => allCellsList;
+        public GridSynergyEffect SynergyEffect => synergyEffect;
         public int Width => config != null ? config.gridWidth : 5;
         public int Height => config != null ? config.gridHeight : 5;
 
@@ -39,6 +41,22 @@ namespace GreenShop
             }
             Instance = this;
             InitializeGrid();
+            EnsureDefaultEffectsRegistered();
+        }
+
+        public void EnsureDefaultEffectsRegistered()
+        {
+            if (synergyEffect == null)
+            {
+                synergyEffect = new GridSynergyEffect(this);
+            }
+            RegisterEffect(synergyEffect);
+        }
+
+        public void RecalculateSynergies()
+        {
+            EnsureDefaultEffectsRegistered();
+            synergyEffect.RecalculateAll(this);
         }
 
         private void OnEnable()

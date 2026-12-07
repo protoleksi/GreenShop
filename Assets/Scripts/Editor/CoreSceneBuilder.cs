@@ -45,7 +45,7 @@ namespace GreenShop.EditorTools
             if (gm != null)
             {
                 var soGm = new SerializedObject(gm);
-                soGm.FindProperty("startingCoins").doubleValue = 5.0; // старт с 5 монетами (хватает на 1 Герберу за 5)
+                soGm.FindProperty("startingCoins").doubleValue = 15.0; // старт с 15 монетами
                 soGm.FindProperty("startingIncomePerSecond").doubleValue = 0.0;
                 soGm.ApplyModifiedProperties();
                 EditorUtility.SetDirty(gm);
@@ -156,7 +156,7 @@ namespace GreenShop.EditorTools
                     var tmpOverlay = oldOverlayCoins.GetComponent<TextMeshProUGUI>();
                     if (tmpOverlay != null)
                     {
-                        tmpOverlay.text = "5";
+                        tmpOverlay.text = "15";
                         EditorUtility.SetDirty(tmpOverlay);
                     }
                     var soCam = new SerializedObject(camCtrl);
@@ -203,11 +203,12 @@ namespace GreenShop.EditorTools
             var wateringCanIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_watering_can.png");
             var seedIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_seed.png");
             var arrowRightSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/arrow_right.png");
+            var tooltipPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
 
             // A2. Деньги в левом верхнем углу (30, 36): иконка монеты + число (без "Баланс" и "монет")
             var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(200, 44), new Vector2(30, 36), Color.clear);
             var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(36, 36), Vector2.zero, Color.white, coinIconSprite);
-            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(150, 36), new Vector2(46, 0), "5", 28, FontStyles.Bold, new Color(0.98f, 0.78f, 0.20f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(150, 36), new Vector2(46, 0), "15", 28, FontStyles.Bold, new Color(0.98f, 0.78f, 0.20f), TextAlignmentOptions.MidlineLeft);
 
             // A3. Тонкая контурная рамка вокруг сетки 5x5: x 38->1402, y 111->1034 (1364x923 px)
             var gridFrame = CreateTopLeftUI("GridFrame", parent, new Vector2(1364, 923), new Vector2(38, 111), new Color(1f, 1f, 1f, 0.35f), frameRectSprite, Image.Type.Sliced);
@@ -243,7 +244,32 @@ namespace GreenShop.EditorTools
                     // Визуал цветка
                     var flowerVisualGo = CreateCenteredUI("FlowerVisual", cellGo.transform, new Vector2(64, 64), new Vector2(0, 5), Color.white);
                     var flowerVisual = flowerVisualGo.GetComponent<Image>();
+                    flowerVisual.raycastTarget = false;
                     flowerVisualGo.SetActive(false);
+
+                    // Итоговая цена цветка в нижней части карточки клетки
+                    var cellPriceText = CreateCenteredText("CellPrice", cellGo.transform, new Vector2(146, 20), new Vector2(0, -39), "8 🪙", 12, FontStyles.Bold, new Color(0.98f, 0.85f, 0.35f, 1f));
+                    cellPriceText.gameObject.SetActive(false);
+
+                    // Компактная плашка синергий над клеткой (скрыта, если бонусов нет)
+                    var synergyBadgeGo = new GameObject("SynergyBadge", typeof(RectTransform), typeof(Image));
+                    synergyBadgeGo.transform.SetParent(cellGo.transform, false);
+                    var sbRt = synergyBadgeGo.GetComponent<RectTransform>();
+                    sbRt.anchorMin = new Vector2(0.5f, 1f);
+                    sbRt.anchorMax = new Vector2(0.5f, 1f);
+                    sbRt.pivot = new Vector2(0.5f, 0f);
+                    sbRt.sizeDelta = new Vector2(186f, 22f);
+                    sbRt.anchoredPosition = new Vector2(0f, 3f);
+                    var sbImg = synergyBadgeGo.GetComponent<Image>();
+                    sbImg.color = new Color(0.10f, 0.28f, 0.17f, 0.95f);
+                    if (tooltipPanelSprite != null)
+                    {
+                        sbImg.sprite = tooltipPanelSprite;
+                        sbImg.type = Image.Type.Sliced;
+                    }
+                    sbImg.raycastTarget = false;
+                    var synergyBadgeText = CreateCenteredText("Text", synergyBadgeGo.transform, new Vector2(180f, 20f), Vector2.zero, "x1.35 рост", 11, FontStyles.Bold, new Color(0.73f, 0.97f, 0.82f, 1f));
+                    synergyBadgeGo.SetActive(false);
 
                     // Оверлей блокировки (затемнен, значок замка по центру, без текста [X])
                     var lockOverlay = CreateCenteredUI("LockOverlay", cellGo.transform, config.cellSize, Vector2.zero, new Color(0.05f, 0.07f, 0.10f, 0.80f));
@@ -294,6 +320,9 @@ namespace GreenShop.EditorTools
                     soCell.FindProperty("plantVisual").objectReferenceValue = flowerVisual;
                     soCell.FindProperty("timeBar").objectReferenceValue = timeBar;
                     soCell.FindProperty("lockOverlay").objectReferenceValue = lockOverlay;
+                    soCell.FindProperty("synergyBadgeRoot").objectReferenceValue = synergyBadgeGo;
+                    soCell.FindProperty("synergyBadgeText").objectReferenceValue = synergyBadgeText;
+                    soCell.FindProperty("cellPriceText").objectReferenceValue = cellPriceText;
                     soCell.ApplyModifiedProperties();
 
                     createdCells.Add(cell);
@@ -799,7 +828,7 @@ namespace GreenShop.EditorTools
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "5", 34, FontStyles.Bold, new Color(0.08f, 0.12f, 0.10f, 1f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "15", 34, FontStyles.Bold, new Color(0.08f, 0.12f, 0.10f, 1f), TextAlignmentOptions.MidlineLeft);
             coinsLabel.raycastTarget = false;
             var csf = coinsLabel.gameObject.AddComponent<ContentSizeFitter>();
             csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;

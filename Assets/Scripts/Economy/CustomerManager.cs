@@ -161,7 +161,7 @@ namespace GreenShop
                 float patienceDuration = config != null ? config.PatienceDuration : 30f;
                 currentPatience -= Time.deltaTime;
 
-                bool inStock = CheckOrderInStock(out PlantData previewPlant);
+                bool inStock = CheckOrderInStock(out PlantData previewPlant, out int previewInstancePrice);
 
                 if (orderBubble != null)
                 {
@@ -170,7 +170,7 @@ namespace GreenShop
 
                 if (counterButtons != null)
                 {
-                    int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant) : 0;
+                    int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant, previewInstancePrice) : 0;
                     counterButtons.UpdateState(previewPlant, inStock, isAnyFlowerOrder, finalPrice);
                 }
 
@@ -229,7 +229,7 @@ namespace GreenShop
         {
             if (!isCustomerActive || (currentOrder == null && !isAnyFlowerOrder)) return;
 
-            bool inStock = CheckOrderInStock(out PlantData previewPlant);
+            bool inStock = CheckOrderInStock(out PlantData previewPlant, out int previewInstancePrice);
             float patience = config != null ? config.PatienceDuration : 30f;
 
             if (orderBubble != null)
@@ -239,7 +239,7 @@ namespace GreenShop
 
             if (counterButtons != null)
             {
-                int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant) : 0;
+                int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant, previewInstancePrice) : 0;
                 counterButtons.Show(previewPlant, inStock, isAnyFlowerOrder, finalPrice);
             }
         }
@@ -248,7 +248,7 @@ namespace GreenShop
         {
             if (isCustomerActive && customer != null && customer.IsAtCounter && (currentOrder != null || isAnyFlowerOrder))
             {
-                bool inStock = CheckOrderInStock(out PlantData previewPlant);
+                bool inStock = CheckOrderInStock(out PlantData previewPlant, out int previewInstancePrice);
                 if (orderBubble != null)
                 {
                     float patience = config != null ? config.PatienceDuration : 30f;
@@ -256,7 +256,7 @@ namespace GreenShop
                 }
                 if (counterButtons != null)
                 {
-                    int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant) : 0;
+                    int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant, previewInstancePrice) : 0;
                     counterButtons.UpdateState(previewPlant, inStock, isAnyFlowerOrder, finalPrice);
                 }
             }
@@ -267,24 +267,25 @@ namespace GreenShop
             if (!isCustomerActive || (currentOrder == null && !isAnyFlowerOrder)) return;
 
             PlantData soldPlant = null;
+            int instanceSellPrice = 0;
             if (isAnyFlowerOrder)
             {
-                if (ShopInventory.Instance == null || !ShopInventory.Instance.TryConsumeFirstAvailableFlower(plantDatabase, out soldPlant))
+                if (ShopInventory.Instance == null || !ShopInventory.Instance.TryConsumeFirstAvailableFlower(plantDatabase, out soldPlant, out instanceSellPrice))
                 {
                     return;
                 }
             }
             else
             {
-                if (currentOrder == null || ShopInventory.Instance == null || !ShopInventory.Instance.TryConsumeFlower(currentOrder))
+                if (currentOrder == null || ShopInventory.Instance == null || !ShopInventory.Instance.TryConsumeFlower(currentOrder, out instanceSellPrice))
                 {
                     return;
                 }
                 soldPlant = currentOrder;
             }
 
-            // Награда за продажу (учитываем активный дебафф -10%, затем сразу сбрасываем его)
-            int coinsEarned = GetFinalSellPrice(soldPlant);
+            // Награда за продажу: calculatedSellPrice (синергии клетки) × Крафтовая упаковка × дебафф -10%
+            int coinsEarned = GetFinalSellPrice(soldPlant, instanceSellPrice);
             int xpEarned = soldPlant != null ? soldPlant.XpReward : 0;
 
             if (hasSaleDebuff)
@@ -396,6 +397,12 @@ namespace GreenShop
 
         public bool CheckOrderInStock(out PlantData plantToSell)
         {
+            return CheckOrderInStock(out plantToSell, out _);
+        }
+
+        public bool CheckOrderInStock(out PlantData plantToSell, out int instanceSellPrice)
+        {
+            instanceSellPrice = 0;
             if (ShopInventory.Instance == null)
             {
                 plantToSell = null;
@@ -404,23 +411,34 @@ namespace GreenShop
 
             if (isAnyFlowerOrder)
             {
-                plantToSell = ShopInventory.Instance.GetFirstAvailableFlower(plantDatabase);
+                ShopFlowerItem first = ShopInventory.Instance.GetFirstAvailableFlowerItem();
+                if (first == null)
+                {
+                    plantToSell = null;
+                    return false;
+                }
+
+                plantToSell = plantDatabase != null ? plantDatabase.GetById(first.plantId) : null;
+                instanceSellPrice = first.calculatedSellPrice;
                 return plantToSell != null;
             }
 
             plantToSell = currentOrder;
-            return currentOrder != null && ShopInventory.Instance.HasFlower(currentOrder);
+            if (currentOrder != null && ShopInventory.Instance.HasFlower(currentOrder))
+            {
+                instanceSellPrice = ShopInventory.Instance.GetNextFlowerSellPrice(currentOrder);
+                return true;
+            }
+            return false;
         }
 
-        public int GetFinalSellPrice(PlantData plant)
+        public int GetFinalSellPrice(PlantData plant, int instanceSellPrice = -1)
         {
             if (plant == null) return 0;
-            int basePrice = plant.SellPrice;
-            if (hasSaleDebuff)
-            {
-                return Mathf.Max(1, Mathf.RoundToInt(basePrice * (1f - refusalDebuffPercent)));
-            }
-            return basePrice;
+            int basePrice = instanceSellPrice > 0 ? instanceSellPrice : plant.SellPrice;
+            float packagingMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetSellPriceMultiplier() : 1f;
+            float debuffMultiplier = hasSaleDebuff ? (1f - refusalDebuffPercent) : 1f;
+            return Mathf.Max(1, Mathf.RoundToInt(basePrice * packagingMultiplier * debuffMultiplier));
         }
 
         public void SetSaleDebuff(bool active)
@@ -431,8 +449,8 @@ namespace GreenShop
 
             if (isCustomerActive && customer != null && customer.IsAtCounter && counterButtons != null)
             {
-                bool inStock = CheckOrderInStock(out PlantData previewPlant);
-                int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant) : 0;
+                bool inStock = CheckOrderInStock(out PlantData previewPlant, out int previewInstancePrice);
+                int finalPrice = previewPlant != null ? GetFinalSellPrice(previewPlant, previewInstancePrice) : 0;
                 counterButtons.UpdateState(previewPlant, inStock, isAnyFlowerOrder, finalPrice);
             }
         }
