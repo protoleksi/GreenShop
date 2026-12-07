@@ -20,12 +20,13 @@ namespace GreenShop.EditorTools
             public int FertilizerCost;
             public int XpReward;
             public float NeedsWaterTime;
+            public bool RepeatWatering;
             public float WaterPatienceTime;
             public Color Color;
             public Season Season;
             public string Description;
 
-            public PlantSeedDef(string fileName, string name, float growTime, int seedPrice, int sellPrice, int fertilizerCost, int xpReward, float needsWaterTime, float waterPatienceTime, Color color, Season season, string description)
+            public PlantSeedDef(string fileName, string name, float growTime, int seedPrice, int sellPrice, int fertilizerCost, int xpReward, float needsWaterTime, float waterPatienceTime, Color color, Season season, string description, bool repeatWatering = false)
             {
                 FileName = fileName;
                 Name = name;
@@ -35,6 +36,7 @@ namespace GreenShop.EditorTools
                 FertilizerCost = fertilizerCost;
                 XpReward = xpReward;
                 NeedsWaterTime = needsWaterTime;
+                RepeatWatering = repeatWatering;
                 WaterPatienceTime = waterPatienceTime;
                 Color = color;
                 Season = season;
@@ -46,7 +48,7 @@ namespace GreenShop.EditorTools
         {
             new PlantSeedDef("Plant_01_Daisy", "Гербера", 5f, 5, 8, 1, 1, 0f, 0f, new Color(1f, 0.95f, 0.45f), Season.Summer, "Простой и быстрорастущий цветок. Не требует частого полива."),
             new PlantSeedDef("Plant_02_Lavender", "Лаванда", 15f, 15, 25, 3, 2, 5f, 10f, new Color(0.75f, 0.52f, 0.98f), Season.Summer, "Ароматная лаванда. Требует полива на 5-й секунде роста."),
-            new PlantSeedDef("Plant_03_Sunflower", "Подсолнух", 45f, 45, 80, 10, 5, 15f, 20f, new Color(0.98f, 0.80f, 0.15f), Season.Summer, "Яркий солнечный цветок. Нуждается в поливе."),
+            new PlantSeedDef("Plant_03_Sunflower", "Подсолнух", 45f, 45, 80, 10, 5, 15f, 20f, new Color(0.98f, 0.80f, 0.15f), Season.Summer, "Яркий солнечный цветок. Требует полива каждые 15 секунд.", true),
             new PlantSeedDef("Plant_04_Cyclamen", "Цикламен", 60f, 120, 230, 25, 12, 25f, 40f, new Color(0.94f, 0.38f, 0.57f), Season.Summer, "Изящный цикламен с нежными лепестками."),
             new PlantSeedDef("Plant_05_Sansevieria", "Сансевиерия", 120f, 300, 625, 60, 25, 50f, 80f, new Color(0.20f, 0.65f, 0.35f), Season.Autumn, "Щучий хвост: выносливое растение для стильного интерьера."),
             new PlantSeedDef("Plant_06_Begonia", "Бегония", 180f, 500, 1140, 100, 40, 75f, 90f, new Color(0.95f, 0.28f, 0.38f), Season.Autumn, "Пышная бегония, привлекающая состоятельных покупателей."),
@@ -83,6 +85,7 @@ namespace GreenShop.EditorTools
                 so.FindProperty("fertilizerCost").intValue = def.FertilizerCost;
                 so.FindProperty("xpReward").intValue = def.XpReward;
                 so.FindProperty("needsWaterTime").floatValue = def.NeedsWaterTime;
+                so.FindProperty("repeatWatering").boolValue = def.RepeatWatering;
                 so.FindProperty("waterPatienceTime").floatValue = def.WaterPatienceTime;
                 so.FindProperty("plantColor").colorValue = def.Color;
                 so.FindProperty("season").enumValueIndex = (int)def.Season;
