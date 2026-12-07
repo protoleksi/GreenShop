@@ -56,6 +56,8 @@ namespace GreenShop
         private float growthProgress = 0f;
         private float elapsedGrowthTime = 0f;
         private bool hasBeenWatered = false;
+        private int wateringsCompleted = 0;
+        private float nextWaterAt = float.MaxValue;
         private int fertilizeCount = 0;
         private float growthSpeedMultiplier = 1f;
         private float synergyGrowthBonus = 0f;
@@ -96,8 +98,8 @@ namespace GreenShop
                 float speedMult = EffectiveGrowthSpeedMultiplier;
                 float baseGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime);
 
-                // Запрос полива
-                if (currentPlant.NeedsWaterTime > 0f && !hasBeenWatered && elapsedGrowthTime >= currentPlant.NeedsWaterTime)
+                // Запрос полива (поддерживает однократный и периодический полив, например каждые 15с у Подсолнуха)
+                if (currentPlant.NeedsWaterTime > 0f && elapsedGrowthTime >= nextWaterAt && nextWaterAt < baseGrowTime - 0.1f)
                 {
                     state = PlantState.NeedsWater;
                     UpdateVisuals();
@@ -251,8 +253,9 @@ namespace GreenShop
                         InteractionController.Instance?.ShowFloatingFeedback($"Не хватает монет ({fertCost} монет)");
                         return false;
                     }
-                    float cut = GreenhouseGrid.Instance?.Config != null ? GreenhouseGrid.Instance.Config.defaultFertilizerCutPercent : 0.15f;
-                    return Fertilize(cut);
+                    float baseCut = GreenhouseGrid.Instance?.Config != null ? GreenhouseGrid.Instance.Config.defaultFertilizerCutPercent : 0.15f;
+                    float bonusCut = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetFertilizerCutBonus() : 0f;
+                    return Fertilize(baseCut + bonusCut);
 
                 default:
                     return false;
@@ -270,6 +273,10 @@ namespace GreenShop
             growthProgress = 0f;
             elapsedGrowthTime = 0f;
             hasBeenWatered = false;
+            wateringsCompleted = 0;
+            nextWaterAt = (plant.NeedsWaterTime > 0f && plant.NeedsWaterTime < plant.GrowTime - 0.1f)
+                ? plant.NeedsWaterTime
+                : float.MaxValue;
             fertilizeCount = 0;
             state = PlantState.Growing;
 
@@ -286,7 +293,16 @@ namespace GreenShop
                 return false;
             }
 
+            wateringsCompleted++;
             hasBeenWatered = true;
+            if (currentPlant.RepeatWatering && currentPlant.NeedsWaterTime > 0f)
+            {
+                nextWaterAt = (wateringsCompleted + 1) * currentPlant.NeedsWaterTime;
+            }
+            else
+            {
+                nextWaterAt = float.MaxValue;
+            }
             state = PlantState.Growing;
 
             UpdateVisuals();
@@ -336,6 +352,8 @@ namespace GreenShop
             growthProgress = 0f;
             elapsedGrowthTime = 0f;
             hasBeenWatered = false;
+            wateringsCompleted = 0;
+            nextWaterAt = float.MaxValue;
             fertilizeCount = 0;
             synergyGrowthBonus = 0f;
             synergySellPriceBonus = 0f;

@@ -15,15 +15,16 @@ namespace GreenShop
         [SerializeField] private TreeStyle style;
 
         [Header("Цвета по умолчанию")]
-        [SerializeField] private Color growthColor = new Color(0.243f, 0.482f, 0.263f, 1f); // #3E7B43
+        [SerializeField] private Color growthColor = new Color(0.247f, 0.486f, 0.255f, 1f); // #3F7C41
         [SerializeField] private Color neutralColor = new Color(0.741f, 0.741f, 0.741f, 1f); // #BDBDBD
-        [SerializeField] private Color dividerColor = new Color(0.33f, 0.33f, 0.33f, 0.85f); // #555555
+        [SerializeField] private Color tradeColor = new Color(0.918f, 0.898f, 0.353f, 1f); // #EAE55A
+        [SerializeField] private Color dividerColor = new Color(0.12f, 0.12f, 0.12f, 0.90f);
 
-        [Header("Пропорции разделения")]
-        [Range(0.1f, 0.9f)] [SerializeField] private float growthTopX = 0.33f;
-        [Range(0.1f, 0.9f)] [SerializeField] private float growthBottomX = 0.43f;
-        [Range(0.1f, 0.9f)] [SerializeField] private float diagonalRootX = 0.45f;
-        [Range(0.1f, 1.0f)] [SerializeField] private float diagonalTopX = 0.98f;
+        [Header("Пропорции разделения (по Figma 156:1143)")]
+        [Range(0.1f, 0.9f)] [SerializeField] private float growthTopX = 0.323f;
+        [Range(0.1f, 0.9f)] [SerializeField] private float growthBottomX = 0.442f;
+        [Range(0.1f, 0.9f)] [SerializeField] private float diagonalRootX = 0.445f;
+        [Range(0.1f, 1.0f)] [SerializeField] private float diagonalTopX = 0.985f;
 
         public void SetStyle(TreeStyle newStyle)
         {
@@ -32,6 +33,7 @@ namespace GreenShop
             {
                 growthColor = style.growthBgColor;
                 neutralColor = style.neutralBgColor;
+                tradeColor = style.tradeBgColor;
                 dividerColor = style.dividingLineColor;
             }
             SetVerticesDirty();
@@ -50,6 +52,7 @@ namespace GreenShop
             {
                 growthColor = style.growthBgColor;
                 neutralColor = style.neutralBgColor;
+                tradeColor = style.tradeBgColor;
                 dividerColor = style.dividingLineColor;
             }
 
@@ -67,19 +70,25 @@ namespace GreenShop
             vh.AddTriangle(v0, v1, v2);
             vh.AddTriangle(v2, v3, v0);
 
-            // 2. Серый полигон УЮТ / ТОРГОВЛЯ (справа)
+            // 2. Серый полигон УЮТ (клин по центру)
             int v4 = AddVert(vh, new Vector2(splitBottom, bottomY), neutralColor);
             int v5 = AddVert(vh, new Vector2(splitTop, topY), neutralColor);
-            int v6 = AddVert(vh, new Vector2(r.xMax, topY), neutralColor);
-            int v7 = AddVert(vh, new Vector2(r.xMax, bottomY), neutralColor);
+            int v6 = AddVert(vh, new Vector2(diagTop, topY), neutralColor);
+            int v7 = AddVert(vh, new Vector2(diagRoot, bottomY), neutralColor);
             vh.AddTriangle(v4, v5, v6);
             vh.AddTriangle(v6, v7, v4);
 
-            // 3. Линия границы РОСТ / НЕЙТРАЛЬ
-            AddQuadLine(vh, new Vector2(splitTop, topY), new Vector2(splitBottom, bottomY), 2.5f, dividerColor);
+            // 3. Жёлтый полигон ТОРГОВЛЯ (справа-снизу)
+            int v8 = AddVert(vh, new Vector2(diagRoot, bottomY), tradeColor);
+            int v9 = AddVert(vh, new Vector2(diagTop, topY), tradeColor);
+            int v10 = AddVert(vh, new Vector2(r.xMax, topY), tradeColor);
+            int v11 = AddVert(vh, new Vector2(r.xMax, bottomY), tradeColor);
+            vh.AddTriangle(v8, v9, v10);
+            vh.AddTriangle(v10, v11, v8);
 
-            // 4. Диагональная линия между УЮТ и ТОРГОВЛЯ (от корня к правому верхнему углу)
-            AddQuadLine(vh, new Vector2(diagRoot, bottomY), new Vector2(diagTop, topY), 2.0f, dividerColor);
+            // 4. Линии границ между регионами
+            AddQuadLine(vh, new Vector2(splitTop, topY), new Vector2(splitBottom, bottomY), 2.5f, dividerColor);
+            AddQuadLine(vh, new Vector2(diagRoot, bottomY), new Vector2(diagTop, topY), 2.5f, dividerColor);
         }
 
         private int AddVert(VertexHelper vh, Vector2 pos, Color col)

@@ -59,6 +59,15 @@ namespace GreenShop
             return TotalFlowerCount < maxCapacity;
         }
 
+        /// <summary>Изменить вместимость витрины (улучшение «Дополнительные полки»: 6 -> 9 -> 12).</summary>
+        public void SetMaxCapacity(int newCapacity)
+        {
+            maxCapacity = Mathf.Clamp(newCapacity, 1, 12);
+            UpdateUI();
+            InventoryChanged?.Invoke();
+            Debug.Log($"[ShopInventory] Вместимость витрины расширена до {maxCapacity} слотов.");
+        }
+
         /// <summary>Попытаться добавить собранный цветок на витрину с базовой ценой.</summary>
         public bool TryAddFlower(PlantData plant, int count = 1)
         {
