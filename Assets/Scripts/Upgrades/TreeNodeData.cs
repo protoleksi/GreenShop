@@ -22,10 +22,35 @@ namespace GreenShop
         public string title;
         [TextArea(2, 4)] public string description;
         public int cost;
+        public List<int> levelCosts = new List<int>();
+        public List<string> levelDescriptions = new List<string>();
         public TreeBranch branch;
         public Vector2 mapPosition; // доли ширины и высоты видимой карты (0..1 от левого верхнего угла)
         public List<string> prerequisiteIds = new List<string>();
         public bool isPlaceholder;
         public Sprite customIcon;
+
+        public int MaxLevel => (levelCosts != null && levelCosts.Count > 0) ? levelCosts.Count : 1;
+
+        public int GetCostForLevel(int currentLevel)
+        {
+            if (levelCosts != null && levelCosts.Count > 0)
+            {
+                int idx = Mathf.Clamp(currentLevel, 0, levelCosts.Count - 1);
+                return levelCosts[idx];
+            }
+            return cost;
+        }
+
+        public string GetDescriptionForLevel(int currentLevel)
+        {
+            if (levelDescriptions != null && levelDescriptions.Count > 0)
+            {
+                int idx = Mathf.Clamp(currentLevel, 0, levelDescriptions.Count - 1);
+                if (!string.IsNullOrEmpty(levelDescriptions[idx]))
+                    return levelDescriptions[idx];
+            }
+            return description;
+        }
     }
 }

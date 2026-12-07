@@ -15,17 +15,21 @@ namespace GreenShop
         [SerializeField] private Image plantIcon;
         [SerializeField] private Image patienceFill;
         [SerializeField] private TMP_Text outOfStockLabel;
+        [SerializeField] private Sprite anyFlowerSprite;
+        [SerializeField] private TMP_Text questionFallbackText;
 
         [Header("Палитра терпения")]
         [SerializeField] private Color patienceHigh = new Color(0.29f, 0.87f, 0.50f, 1f);   // #4ade80
         [SerializeField] private Color patienceMedium = new Color(0.98f, 0.80f, 0.08f, 1f); // #facc15
         [SerializeField] private Color patienceLow = new Color(0.94f, 0.27f, 0.27f, 1f);    // #ef4444
+        [SerializeField] private Color anyFlowerColor = new Color(0.98f, 0.85f, 0.35f, 1f);
 
         private PlantData currentPlant;
         private float totalDuration = 30f;
 
         public bool IsVisible => bubbleRoot != null && bubbleRoot.activeSelf;
         public PlantData CurrentOrder => currentPlant;
+        public bool IsAnyFlowerOrder { get; private set; }
 
         private void Awake()
         {
@@ -37,11 +41,51 @@ namespace GreenShop
 
         public void Show(PlantData plant, float duration, bool inStock)
         {
-            currentPlant = plant;
+            Show(plant, duration, inStock, false);
+        }
+
+        public void Show(PlantData plant, float duration, bool inStock, bool isAnyFlower)
+        {
+            IsAnyFlowerOrder = isAnyFlower;
+            currentPlant = isAnyFlower ? null : plant;
             totalDuration = Mathf.Max(0.1f, duration);
 
-            if (plantIcon != null && plant != null)
+            if (isAnyFlower)
             {
+                if (anyFlowerSprite != null)
+                {
+                    if (plantIcon != null)
+                    {
+                        plantIcon.gameObject.SetActive(true);
+                        plantIcon.sprite = anyFlowerSprite;
+                        plantIcon.color = anyFlowerColor;
+                    }
+                    if (questionFallbackText != null)
+                    {
+                        questionFallbackText.gameObject.SetActive(false);
+                    }
+                }
+                else
+                {
+                    if (plantIcon != null)
+                    {
+                        plantIcon.gameObject.SetActive(false);
+                    }
+                    if (questionFallbackText != null)
+                    {
+                        questionFallbackText.gameObject.SetActive(true);
+                        questionFallbackText.text = "?";
+                    }
+                }
+            }
+            else if (plantIcon != null && plant != null)
+            {
+                plantIcon.gameObject.SetActive(true);
+                if (questionFallbackText != null)
+                {
+                    questionFallbackText.gameObject.SetActive(false);
+                }
+
                 if (plant.Icon != null)
                 {
                     plantIcon.sprite = plant.Icon;

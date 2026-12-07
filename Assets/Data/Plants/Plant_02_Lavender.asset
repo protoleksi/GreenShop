@@ -16,8 +16,10 @@ MonoBehaviour:
   growTime: 15
   seedPrice: 15
   sellPrice: 25
+  fertilizerCost: 3
   xpReward: 2
   needsWaterTime: 5
+  repeatWatering: 0
   role: 1
   season: 1
   icon: {fileID: 0}

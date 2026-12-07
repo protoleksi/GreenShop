@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bdce36fa7662ecb4caa5920d9a5daba9, type: 3}
   m_Name: Plant_01_Daisy
   m_EditorClassIdentifier: Assembly-CSharp::GreenShop.PlantData
-  plantName: "\u041C\u0430\u0440\u0433\u0430\u0440\u0438\u0442\u043A\u0430"
+  plantName: "\u0413\u0435\u0440\u0431\u0435\u0440\u0430"
   growTime: 5
   seedPrice: 5
   sellPrice: 8

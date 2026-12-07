@@ -36,7 +36,10 @@ namespace GreenShop
 
         public CustomerState State => state;
         public bool IsAtCounter => state == CustomerState.WaitingAtCounter;
+        public bool IsHappy => isHappy;
         public SpriteRenderer Renderer => spriteRenderer;
+
+        public event Action<bool> LeftShop;
 
         private void Awake()
         {
@@ -124,6 +127,7 @@ namespace GreenShop
                     else if (state == CustomerState.Leaving)
                     {
                         state = CustomerState.Inactive;
+                        LeftShop?.Invoke(isHappy);
                         onExitCallback?.Invoke();
                     }
                 }

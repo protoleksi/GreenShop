@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -23,6 +24,7 @@ namespace GreenShop
         [Header("Данные узла")]
         [SerializeField] private TreeNodeData data;
         [SerializeField] private UpgradeNodeState state = UpgradeNodeState.Locked;
+        [SerializeField] private int currentLevel = 0;
 
         [Header("UI Ссылки")]
         [SerializeField] private RectTransform rectTransform;
@@ -30,6 +32,7 @@ namespace GreenShop
         [SerializeField] private Image ringImage;
         [SerializeField] private Image iconImage;
         [SerializeField] private Image lockIcon;
+        [SerializeField] private List<Image> levelSegmentImages = new List<Image>();
 
         [Header("Спрайты")]
         [SerializeField] private Sprite purchasedIcon;
@@ -43,6 +46,7 @@ namespace GreenShop
 
         public TreeNodeData Data => data;
         public UpgradeNodeState State => state;
+        public int CurrentLevel => currentLevel;
         public bool IsPurchased => state == UpgradeNodeState.Purchased;
         public bool IsAvailable => state == UpgradeNodeState.Available;
         public RectTransform RectTransform => rectTransform != null ? rectTransform : (rectTransform = GetComponent<RectTransform>());
@@ -64,9 +68,10 @@ namespace GreenShop
             UpdateVisuals();
         }
 
-        public void SetState(UpgradeNodeState newState)
+        public void SetState(UpgradeNodeState newState, int level = 0)
         {
             state = newState;
+            currentLevel = level;
             UpdateVisuals();
         }
 
@@ -75,7 +80,7 @@ namespace GreenShop
             if (data == null) return;
 
             bool isRoot = data.id == "root";
-            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 100f) : (style != null ? style.nodeDiameter : 85f);
+            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 96f) : (style != null ? style.nodeDiameter : 90f);
             if (rectTransform != null)
             {
                 rectTransform.sizeDelta = new Vector2(diameter, diameter);
@@ -98,13 +103,14 @@ namespace GreenShop
                 }
             }
 
-            // Контурное кольцо (Available)
+            // Контурное кольцо (Available — подсвечивает доступный узел, включая 0-й уровень многоуровневого)
             if (ringImage != null)
             {
-                if (state == UpgradeNodeState.Available && !data.isPlaceholder)
+                if (state == UpgradeNodeState.Available && !data.isPlaceholder &&
+                    (levelSegmentImages == null || levelSegmentImages.Count == 0 || currentLevel == 0))
                 {
                     ringImage.gameObject.SetActive(true);
-                    ringImage.color = style != null ? style.availableNodeBorderColor : new Color(0.29f, 0.87f, 0.50f, 1f);
+                    ringImage.color = style != null ? style.availableNodeBorderColor : new Color(0.18f, 0.82f, 0.35f, 1f);
                 }
                 else
                 {
@@ -112,16 +118,32 @@ namespace GreenShop
                 }
             }
 
-            // Иконка цветка в горшке
+            // Сегменты многоуровневого кольца прогресса (как в Figma 163:990 / 163:1196)
+            if (levelSegmentImages != null && levelSegmentImages.Count > 0)
+            {
+                Color activeSegColor = style != null ? style.availableNodeBorderColor : new Color(0.18f, 0.82f, 0.35f, 1f);
+                Color inactiveSegColor = state == UpgradeNodeState.Available
+                    ? new Color(0.16f, 0.16f, 0.16f, 0.95f)
+                    : new Color(0.32f, 0.32f, 0.32f, 0.85f);
+
+                for (int i = 0; i < levelSegmentImages.Count; i++)
+                {
+                    if (levelSegmentImages[i] == null) continue;
+                    bool filled = (state == UpgradeNodeState.Purchased) || (i < currentLevel);
+                    levelSegmentImages[i].color = filled ? activeSegColor : inactiveSegColor;
+                }
+            }
+
+            // Иконка узла (цветок в горшке для РОСТ, мешок денег для ТОРГОВЛЯ)
             if (iconImage != null)
             {
                 if (data.customIcon != null)
                 {
                     iconImage.sprite = data.customIcon;
-                    iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : Color.gray;
-                    iconImage.gameObject.SetActive(true);
+                    iconImage.color = (state == UpgradeNodeState.Purchased || currentLevel > 0) ? Color.white : Color.gray;
+                    iconImage.gameObject.SetActive(!isRoot);
                 }
-                else if (state == UpgradeNodeState.Purchased)
+                else if (state == UpgradeNodeState.Purchased || currentLevel > 0)
                 {
                     if (purchasedIcon != null) iconImage.sprite = purchasedIcon;
                     iconImage.color = Color.white;
@@ -135,10 +157,10 @@ namespace GreenShop
                 }
             }
 
-            // Значок замка (только если Locked и не заглушка)
+            // Значок замка (скрыт для root и заглушек; если иконка уже отражает серый статус, замок только для явно заблокированных)
             if (lockIcon != null)
             {
-                lockIcon.gameObject.SetActive(state == UpgradeNodeState.Locked && !isRoot && !data.isPlaceholder);
+                lockIcon.gameObject.SetActive(state == UpgradeNodeState.Locked && !isRoot && !data.isPlaceholder && grayIcon == null);
             }
         }
 

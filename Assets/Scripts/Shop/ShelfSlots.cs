@@ -72,22 +72,16 @@ namespace GreenShop
             if (ShopInventory.Instance == null) return;
 
             int capacity = ShopInventory.Instance.MaxCapacity;
-            var stock = ShopInventory.Instance.GetAllStock();
+            var stockedItems = ShopInventory.Instance.StockedItems;
 
-            // Собираем развёрнутый список всех цветков на витрине
-            List<PlantData> flowersOnShelf = new List<PlantData>();
-            foreach (var kvp in stock)
+            // Собираем развёрнутый список всех цветков на витрине в точном порядке хранения
+            List<PlantData> flowersOnShelf = new List<PlantData>(stockedItems.Count);
+            for (int i = 0; i < stockedItems.Count; i++)
             {
-                int count = kvp.Value;
-                if (count <= 0) continue;
-
-                PlantData plant = FindPlantById(kvp.Key);
+                PlantData plant = FindPlantById(stockedItems[i].plantId);
                 if (plant != null)
                 {
-                    for (int i = 0; i < count; i++)
-                    {
-                        flowersOnShelf.Add(plant);
-                    }
+                    flowersOnShelf.Add(plant);
                 }
             }
 
