@@ -88,6 +88,27 @@ namespace GreenShop.EditorTools
 
             Assert(grid.SynergyEffect != null, "GridSynergyEffect автоматически зарегистрирован в GreenhouseGrid");
 
+            // 0. Тест стартовой грядки строго по центру (2, 2) и спиральной разблокировки
+            int initialUnlockedCount = 0;
+            foreach (var c in grid.AllCells)
+            {
+                if (c.IsUnlocked) initialUnlockedCount++;
+            }
+            Assert(initialUnlockedCount == 1, $"На старте открыта ровно 1 клетка (факт: {initialUnlockedCount})");
+            Assert(grid.GetCell(2, 2).IsUnlocked, "Открыта строго центральная клетка (2, 2)");
+            Assert(!grid.GetCell(0, 0).IsUnlocked && !grid.GetCell(1, 0).IsUnlocked, "Краевые клетки (0,0) и (1,0) закрыты замками");
+
+            Vector3 oldCamStart = cam.transform.position;
+            cam.transform.position = new Vector3(-19.2f, 0f, -10f);
+            CaptureView(cam, "stage5_start_center_cell.png");
+            cam.transform.position = oldCamStart;
+
+            var u1 = grid.UnlockNextCell();
+            var u2 = grid.UnlockNextCell();
+            var u3 = grid.UnlockNextCell();
+            Assert(u1 == grid.GetCell(3, 2) && u2 == grid.GetCell(3, 3) && u3 == grid.GetCell(2, 3),
+                $"UnlockNextCell открывает клетки спиралью от центра: ({u1?.X},{u1?.Y}) -> ({u2?.X},{u2?.Y}) -> ({u3?.X},{u3?.Y})");
+
             // Открываем все клетки сетки для тестирования синергий
             foreach (var c in grid.AllCells)
             {

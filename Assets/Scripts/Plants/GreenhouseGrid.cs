@@ -23,11 +23,13 @@ namespace GreenShop
 
         private GridCell[,] cells;
         private readonly List<GridCell> allCellsList = new List<GridCell>();
+        private readonly List<GridCell> orderedUnlockCells = new List<GridCell>();
         private readonly List<ICellEffect> cellEffects = new List<ICellEffect>();
         private GridSynergyEffect synergyEffect;
 
         public GreenhouseConfig Config => config;
         public IReadOnlyList<GridCell> AllCells => allCellsList;
+        public IReadOnlyList<GridCell> OrderedUnlockCells => orderedUnlockCells;
         public GridSynergyEffect SynergyEffect => synergyEffect;
         public int Width => config != null ? config.gridWidth : 5;
         public int Height => config != null ? config.gridHeight : 5;
@@ -130,6 +132,7 @@ namespace GreenShop
             int h = config.gridHeight;
             cells = new GridCell[w, h];
             allCellsList.Clear();
+            orderedUnlockCells.Clear();
 
             var existingCells = (cellsContainer != null)
                 ? cellsContainer.GetComponentsInChildren<GridCell>(true)
@@ -143,14 +146,54 @@ namespace GreenShop
                     allCellsList.Add(c);
                 }
             }
+
+            // Строим список порядка разблокировки спиралью от центра (2, 2)
+            var spiralOrder = config.GetSpiralUnlockOrder();
+            for (int i = 0; i < spiralOrder.Count; i++)
+            {
+                var pt = spiralOrder[i];
+                var cell = cells[pt.x, pt.y];
+                if (cell != null && !orderedUnlockCells.Contains(cell))
+                {
+                    orderedUnlockCells.Add(cell);
+                }
+            }
+
+            // На случай, если ни одна клетка не открыта, гарантируем открытие стартовых клеток (2, 2)
+            EnsureStartingCellsUnlocked();
+        }
+
+        private void EnsureStartingCellsUnlocked()
+        {
+            if (config == null || orderedUnlockCells.Count == 0) return;
+
+            bool anyUnlocked = false;
+            foreach (var c in allCellsList)
+            {
+                if (c != null && c.IsUnlocked)
+                {
+                    anyUnlocked = true;
+                    break;
+                }
+            }
+
+            if (!anyUnlocked)
+            {
+                int count = Mathf.Max(1, config.startingUnlockedCount);
+                for (int i = 0; i < Mathf.Min(count, orderedUnlockCells.Count); i++)
+                {
+                    orderedUnlockCells[i]?.Unlock();
+                }
+            }
         }
 
         /// <summary>
-        /// Разблокировать следующую закрытую клетку по порядку (для дерева улучшений).
+        /// Разблокировать следующую закрытую клетку по спирали от центра (для дерева улучшений).
         /// </summary>
         public GridCell UnlockNextCell()
         {
-            foreach (var cell in allCellsList)
+            var list = orderedUnlockCells.Count > 0 ? orderedUnlockCells : allCellsList;
+            foreach (var cell in list)
             {
                 if (cell != null && !cell.IsUnlocked)
                 {

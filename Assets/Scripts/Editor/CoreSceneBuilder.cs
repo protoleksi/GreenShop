@@ -58,7 +58,8 @@ namespace GreenShop.EditorTools
                 config = ScriptableObject.CreateInstance<GreenhouseConfig>();
                 config.gridWidth = 5;
                 config.gridHeight = 5;
-                config.startingUnlockedCount = 2;
+                config.startingUnlockedCount = 1;
+                config.startingCellCoords = new Vector2Int(2, 2);
                 config.cellSize = new Vector2(130f, 150f);
                 config.cellSpacing = new Vector2(12f, 12f);
                 config.gridCenterOffset = new Vector2(-180f, 15f);
@@ -222,8 +223,6 @@ namespace GreenShop.EditorTools
             int w = config.gridWidth;
             int h = config.gridHeight;
             var createdCells = new List<GridCell>();
-            int startingUnlocked = config.startingUnlockedCount;
-            int index = 0;
 
             for (int y = 0; y < h; y++)
             {
@@ -274,7 +273,7 @@ namespace GreenShop.EditorTools
                     // Оверлей блокировки (затемнен, значок замка по центру, без текста [X])
                     var lockOverlay = CreateCenteredUI("LockOverlay", cellGo.transform, config.cellSize, Vector2.zero, new Color(0.05f, 0.07f, 0.10f, 0.80f));
                     CreateCenteredUI("LockIcon", lockOverlay.transform, new Vector2(36, 36), Vector2.zero, new Color(0.75f, 0.75f, 0.75f, 0.85f), lockIconSprite);
-                    bool unlocked = (index < startingUnlocked);
+                    bool unlocked = config.IsInitiallyUnlocked(x, y);
                     lockOverlay.SetActive(!unlocked);
 
                     // Полоска времени TimeBar под клеткой (154x24 px, зазор 5 px)
@@ -326,7 +325,6 @@ namespace GreenShop.EditorTools
                     soCell.ApplyModifiedProperties();
 
                     createdCells.Add(cell);
-                    index++;
                 }
             }
 
