@@ -45,7 +45,7 @@ namespace GreenShop.EditorTools
             if (gm != null)
             {
                 var soGm = new SerializedObject(gm);
-                soGm.FindProperty("startingCoins").doubleValue = 15.0; // даем монеты на 3 первых семечка Маргаритки (5*3=15)
+                soGm.FindProperty("startingCoins").doubleValue = 5.0; // старт с 5 монетами (хватает на 1 Герберу за 5)
                 soGm.FindProperty("startingIncomePerSecond").doubleValue = 0.0;
                 soGm.ApplyModifiedProperties();
                 EditorUtility.SetDirty(gm);
@@ -153,6 +153,12 @@ namespace GreenShop.EditorTools
                 var oldOverlayCoins = GameObject.Find("Canvas/CoinsLabel");
                 if (oldOverlayCoins != null)
                 {
+                    var tmpOverlay = oldOverlayCoins.GetComponent<TextMeshProUGUI>();
+                    if (tmpOverlay != null)
+                    {
+                        tmpOverlay.text = "5";
+                        EditorUtility.SetDirty(tmpOverlay);
+                    }
                     var soCam = new SerializedObject(camCtrl);
                     soCam.FindProperty("screenSpaceCoins").objectReferenceValue = oldOverlayCoins;
                     soCam.ApplyModifiedProperties();
@@ -201,7 +207,7 @@ namespace GreenShop.EditorTools
             // A2. Деньги в левом верхнем углу (30, 36): иконка монеты + число (без "Баланс" и "монет")
             var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(200, 44), new Vector2(30, 36), Color.clear);
             var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(36, 36), Vector2.zero, Color.white, coinIconSprite);
-            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(150, 36), new Vector2(46, 0), "15", 28, FontStyles.Bold, new Color(0.98f, 0.78f, 0.20f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(150, 36), new Vector2(46, 0), "5", 28, FontStyles.Bold, new Color(0.98f, 0.78f, 0.20f), TextAlignmentOptions.MidlineLeft);
 
             // A3. Тонкая контурная рамка вокруг сетки 5x5: x 38->1402, y 111->1034 (1364x923 px)
             var gridFrame = CreateTopLeftUI("GridFrame", parent, new Vector2(1364, 923), new Vector2(38, 111), new Color(1f, 1f, 1f, 0.35f), frameRectSprite, Image.Type.Sliced);
@@ -501,6 +507,7 @@ namespace GreenShop.EditorTools
             var tooltipPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
             var customerSilhouette = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/customer_silhouette.png");
             var flowerPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
+            var questionSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_question.png");
 
             // Загрузка или создание CustomerConfig
             const string CustConfigPath = "Assets/Data/CustomerConfig.asset";
@@ -620,10 +627,13 @@ namespace GreenShop.EditorTools
             var bubbleGo = CreateCenteredUI("OrderBubble", parent, new Vector2(150f, 130f), new Vector2(370f, 160f), new Color(0.12f, 0.16f, 0.24f, 0.96f), tooltipPanelSprite, Image.Type.Sliced);
             bubbleGo.GetComponent<Image>().raycastTarget = false;
 
-            // Иконка цветка в пузыре
+            // Иконка цветка в пузыре (или '?' для свободного заказа)
             var bubbleIconGo = CreateCenteredUI("PlantIcon", bubbleGo.transform, new Vector2(58f, 58f), new Vector2(0f, 20f), Color.white, flowerPotSprite);
             var bubbleIconImg = bubbleIconGo.GetComponent<Image>();
             bubbleIconImg.raycastTarget = false;
+
+            var questionFallbackText = CreateCenteredText("QuestionFallback", bubbleGo.transform, new Vector2(58f, 58f), new Vector2(0f, 20f), "?", 40, FontStyles.Bold, new Color(0.98f, 0.85f, 0.35f, 1f));
+            questionFallbackText.gameObject.SetActive(false);
 
             // Индикатор терпения
             var patBg = CreateCenteredUI("PatienceBg", bubbleGo.transform, new Vector2(120f, 10f), new Vector2(0f, -24f), new Color(0.08f, 0.10f, 0.15f, 0.95f), frameRectSprite, Image.Type.Sliced);
@@ -643,6 +653,8 @@ namespace GreenShop.EditorTools
             soBubble.FindProperty("plantIcon").objectReferenceValue = bubbleIconImg;
             soBubble.FindProperty("patienceFill").objectReferenceValue = patFillImg;
             soBubble.FindProperty("outOfStockLabel").objectReferenceValue = outOfStockText;
+            soBubble.FindProperty("anyFlowerSprite").objectReferenceValue = questionSprite;
+            soBubble.FindProperty("questionFallbackText").objectReferenceValue = questionFallbackText;
             soBubble.ApplyModifiedProperties();
             bubbleGo.SetActive(false);
 
@@ -681,9 +693,15 @@ namespace GreenShop.EditorTools
             soButtons.ApplyModifiedProperties();
             buttonsRoot.SetActive(false);
 
+            // 8.5. Компактный индикатор активного дебаффа -10% у прилавка (виден даже в перерывах между покупателями)
+            var debuffGo = CreateCenteredUI("SaleDebuffBadge", parent, new Vector2(240f, 34f), new Vector2(330f, -335f), new Color(0.65f, 0.15f, 0.15f, 0.92f), tooltipPanelSprite, Image.Type.Sliced);
+            debuffGo.GetComponent<Image>().raycastTarget = false;
+            var debuffText = CreateCenteredText("Text", debuffGo.transform, new Vector2(228f, 28f), Vector2.zero, "-10% к след. продаже", 14, FontStyles.Bold, new Color(1f, 0.90f, 0.90f, 1f));
+            debuffGo.SetActive(false);
+
             // 9. Настройка CustomerManager
             customerManager.SetupReferences(custConfig, customerComp, orderBubbleComp, counterButtonsComp,
-                doorPoint, counterPoint, exitPoint, plantDb);
+                doorPoint, counterPoint, exitPoint, plantDb, debuffGo, debuffText);
         }
 
         private static void BuildUpgradesUI(Transform parent, UpgradeManager manager, PlantDatabase plantDb)
@@ -781,7 +799,7 @@ namespace GreenShop.EditorTools
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "15", 34, FontStyles.Bold, new Color(0.08f, 0.12f, 0.10f, 1f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "5", 34, FontStyles.Bold, new Color(0.08f, 0.12f, 0.10f, 1f), TextAlignmentOptions.MidlineLeft);
             coinsLabel.raycastTarget = false;
             var csf = coinsLabel.gameObject.AddComponent<ContentSizeFitter>();
             csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;

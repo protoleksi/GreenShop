@@ -33,6 +33,7 @@ namespace GreenShop.EditorTools
             CreateTooltipPanelSprite($"{OutputDir}/tooltip_panel.png", 32);
             CreateAvailableRingSprite($"{OutputDir}/node_ring_available.png", 256, 14);
             CreateCustomerSilhouetteSprite($"{OutputDir}/customer_silhouette.png", 180, 420);
+            CreateQuestionMarkSprite($"{OutputDir}/icon_question.png", 128);
 
             AssetDatabase.Refresh();
 
@@ -54,6 +55,7 @@ namespace GreenShop.EditorTools
             ConfigureImporter($"{OutputDir}/tooltip_panel.png", new Vector4(6, 6, 6, 6));
             ConfigureImporter($"{OutputDir}/node_ring_available.png");
             ConfigureImporter($"{OutputDir}/customer_silhouette.png");
+            ConfigureImporter($"{OutputDir}/icon_question.png");
 
             AssetDatabase.SaveAssets();
             Debug.Log("[UISpriteGenerator] Все UI-спрайты успешно сгенерированы в Assets/Art/UI!");
@@ -611,6 +613,52 @@ namespace GreenShop.EditorTools
                     }
                 }
             }
+
+            tex.Apply();
+            SaveTex(tex, path);
+        }
+
+        private static void CreateQuestionMarkSprite(string path, int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    tex.SetPixel(x, y, Color.clear);
+
+            float cx = size * 0.5f;
+            float rOuter = size * 0.23f;
+            float rInner = size * 0.11f;
+            float arcCy = size * 0.67f;
+
+            // Верхняя дуга знака '?' (от ~175° до ~-45° по часовой стрелке)
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - cx;
+                    float dy = y - arcCy;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist <= rOuter && dist >= rInner)
+                    {
+                        float angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; // -180..180
+                        if (angle >= -45f || angle <= 175f)
+                        {
+                            // Исключаем левый нижний квадрант (-180..-45), чтобы получился '?'
+                            if (!(angle < -45f && angle > -180f))
+                            {
+                                tex.SetPixel(x, y, Color.white);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Переход к вертикальной ножке
+            DrawLine(tex, new Vector2(cx + rOuter * 0.55f, arcCy - rOuter * 0.55f), new Vector2(cx, size * 0.41f), size * 0.11f, Color.white);
+            // Вертикальная ножка вниз
+            DrawLine(tex, new Vector2(cx, size * 0.42f), new Vector2(cx, size * 0.34f), size * 0.11f, Color.white);
+            // Точка внизу
+            FillCircle(tex, new Vector2(cx, size * 0.18f), size * 0.065f, Color.white);
 
             tex.Apply();
             SaveTex(tex, path);

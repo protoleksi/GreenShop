@@ -90,6 +90,54 @@ namespace GreenShop
             return TryAddFlower(plant, count);
         }
 
+        /// <summary>Проверить, есть ли на витрине хотя бы один любой цветок.</summary>
+        public bool HasAnyFlower()
+        {
+            return TotalFlowerCount > 0;
+        }
+
+        /// <summary>ID первого доступного цветка на витрине (соответствует первому слоту полки).</summary>
+        public string GetFirstAvailableFlowerId()
+        {
+            foreach (var kvp in flowerStock)
+            {
+                if (kvp.Value > 0)
+                {
+                    return kvp.Key;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Получить PlantData первого доступного цветка на витрине.</summary>
+        public PlantData GetFirstAvailableFlower(PlantDatabase db)
+        {
+            if (db == null) return null;
+            string id = GetFirstAvailableFlowerId();
+            return string.IsNullOrEmpty(id) ? null : db.GetById(id);
+        }
+
+        /// <summary>Списать первый доступный цветок с витрины (для свободного заказа «?»).</summary>
+        public bool TryConsumeFirstAvailableFlower(PlantDatabase db, out PlantData consumedPlant)
+        {
+            consumedPlant = null;
+            string id = GetFirstAvailableFlowerId();
+            if (string.IsNullOrEmpty(id))
+            {
+                return false;
+            }
+
+            if (db != null)
+            {
+                consumedPlant = db.GetById(id);
+            }
+
+            flowerStock[id]--;
+            UpdateUI();
+            InventoryChanged?.Invoke();
+            return true;
+        }
+
         /// <summary>Проверить, есть ли цветок в наличии.</summary>
         public bool HasFlower(PlantData plant)
         {
