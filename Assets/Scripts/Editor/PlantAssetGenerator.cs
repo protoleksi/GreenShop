@@ -44,7 +44,7 @@ namespace GreenShop.EditorTools
 
         public static readonly PlantSeedDef[] DesignDocPlants =
         {
-            new PlantSeedDef("Plant_01_Daisy", "Маргаритка", 5f, 5, 8, 1, 1, 0f, 0f, new Color(1f, 0.95f, 0.45f), Season.Summer, "Простой и быстрорастущий цветок. Не требует частого полива."),
+            new PlantSeedDef("Plant_01_Daisy", "Гербера", 5f, 5, 8, 1, 1, 0f, 0f, new Color(1f, 0.95f, 0.45f), Season.Summer, "Простой и быстрорастущий цветок. Не требует частого полива."),
             new PlantSeedDef("Plant_02_Lavender", "Лаванда", 15f, 15, 25, 3, 2, 5f, 10f, new Color(0.75f, 0.52f, 0.98f), Season.Summer, "Ароматная лаванда. Требует полива на 5-й секунде роста."),
             new PlantSeedDef("Plant_03_Sunflower", "Подсолнух", 45f, 45, 80, 10, 5, 15f, 20f, new Color(0.98f, 0.80f, 0.15f), Season.Summer, "Яркий солнечный цветок. Нуждается в поливе."),
             new PlantSeedDef("Plant_04_Cyclamen", "Цикламен", 60f, 120, 230, 25, 12, 25f, 40f, new Color(0.94f, 0.38f, 0.57f), Season.Summer, "Изящный цикламен с нежными лепестками."),
