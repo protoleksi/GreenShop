@@ -109,6 +109,7 @@ namespace GreenShop
         public IReadOnlyList<UpgradeItem> Upgrades => upgrades;
         public UpgradeItem GetUpgrade(string id) => upgrades.Find(u => u.id == id);
         public bool IsPurchased(string id) => purchasedSet.Contains(id);
+        public float GetSellPriceMultiplier() => IsPurchased("craft_packaging") ? 1.10f : 1.0f;
 
         public bool TryBuyUpgrade(string id)
         {

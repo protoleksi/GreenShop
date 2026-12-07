@@ -73,7 +73,7 @@ namespace GreenShop.EditorTools
             SaveSystem.DeleteSave();
             gm.SendMessage("Awake", SendMessageOptions.DontRequireReceiver);
             gm.ResetProgress();
-            Assert(Math.Abs(gm.Coins - 5.0) < 0.001, $"Стартовый баланс новой игры равен 5 монетам (факт: {gm.Coins})");
+            Assert(Math.Abs(gm.Coins - 15.0) < 0.001, $"Стартовый баланс новой игры равен 15 монетам (факт: {gm.Coins})");
 
             var shopCanvas = GameObject.Find("ZoneCanvas_Shop");
             var shopInventory = shopCanvas.GetComponent<ShopInventory>();

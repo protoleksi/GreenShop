@@ -5,10 +5,18 @@ using UnityEngine;
 
 namespace GreenShop
 {
+    [Serializable]
+    public class ShopFlowerItem
+    {
+        public string plantId;
+        public int calculatedSellPrice;
+    }
+
     /// <summary>
     /// Склад и витрина готовых растений в Торговом зале.
     /// Сюда попадают собранные из оранжереи цветы, и отсюда они продаются клиентам.
     /// Вместимость витрины ограничена (по умолчанию 6 слотов/цветов).
+    /// Хранит каждый экземпляр с его рассчитанной ценой продажи (с учётом синергий клетки).
     /// </summary>
     public class ShopInventory : MonoBehaviour
     {
@@ -20,24 +28,15 @@ namespace GreenShop
         [Header("UI Ссылки")]
         [SerializeField] private TMP_Text shelfSummaryLabel;
 
+        private readonly List<ShopFlowerItem> stockedFlowers = new List<ShopFlowerItem>();
         private readonly Dictionary<string, int> flowerStock = new Dictionary<string, int>();
 
         public event Action InventoryChanged;
 
         public int MaxCapacity => maxCapacity;
+        public IReadOnlyList<ShopFlowerItem> StockedItems => stockedFlowers;
 
-        public int TotalFlowerCount
-        {
-            get
-            {
-                int total = 0;
-                foreach (var kvp in flowerStock)
-                {
-                    total += kvp.Value;
-                }
-                return total;
-            }
-        }
+        public int TotalFlowerCount => stockedFlowers.Count;
 
         private void Awake()
         {
@@ -60,8 +59,15 @@ namespace GreenShop
             return TotalFlowerCount < maxCapacity;
         }
 
-        /// <summary>Попытаться добавить собранный цветок на витрину.</summary>
+        /// <summary>Попытаться добавить собранный цветок на витрину с базовой ценой.</summary>
         public bool TryAddFlower(PlantData plant, int count = 1)
+        {
+            int basePrice = plant != null ? plant.SellPrice : 0;
+            return TryAddFlower(plant, basePrice, count);
+        }
+
+        /// <summary>Попытаться добавить собранный цветок на витрину с рассчитанной ценой продажи (с учётом синергий клетки).</summary>
+        public bool TryAddFlower(PlantData plant, int calculatedSellPrice, int count)
         {
             if (plant == null || count <= 0) return false;
 
@@ -71,16 +77,20 @@ namespace GreenShop
                 return false;
             }
 
-            string id = plant.Id;
-            if (!flowerStock.ContainsKey(id))
+            int finalPrice = Mathf.Max(1, calculatedSellPrice > 0 ? calculatedSellPrice : plant.SellPrice);
+            for (int i = 0; i < count; i++)
             {
-                flowerStock[id] = 0;
+                stockedFlowers.Add(new ShopFlowerItem
+                {
+                    plantId = plant.Id,
+                    calculatedSellPrice = finalPrice
+                });
             }
 
-            flowerStock[id] += count;
+            RebuildStockDictionary();
             UpdateUI();
             InventoryChanged?.Invoke();
-            Debug.Log($"[ShopInventory] Добавлен цветок: {plant.PlantName} (+{count}). Всего на витрине: {TotalFlowerCount}/{maxCapacity}");
+            Debug.Log($"[ShopInventory] Добавлен цветок: {plant.PlantName} (цена {finalPrice}, +{count}). Всего на витрине: {TotalFlowerCount}/{maxCapacity}");
             return true;
         }
 
@@ -96,17 +106,16 @@ namespace GreenShop
             return TotalFlowerCount > 0;
         }
 
+        /// <summary>Получить первый экземпляр цветка на витрине.</summary>
+        public ShopFlowerItem GetFirstAvailableFlowerItem()
+        {
+            return stockedFlowers.Count > 0 ? stockedFlowers[0] : null;
+        }
+
         /// <summary>ID первого доступного цветка на витрине (соответствует первому слоту полки).</summary>
         public string GetFirstAvailableFlowerId()
         {
-            foreach (var kvp in flowerStock)
-            {
-                if (kvp.Value > 0)
-                {
-                    return kvp.Key;
-                }
-            }
-            return null;
+            return stockedFlowers.Count > 0 ? stockedFlowers[0].plantId : null;
         }
 
         /// <summary>Получить PlantData первого доступного цветка на витрине.</summary>
@@ -117,22 +126,46 @@ namespace GreenShop
             return string.IsNullOrEmpty(id) ? null : db.GetById(id);
         }
 
+        /// <summary>Узнать сохранённую цену продажи следующего экземпляра указанного сорта.</summary>
+        public int GetNextFlowerSellPrice(PlantData plant)
+        {
+            if (plant == null) return 0;
+            for (int i = 0; i < stockedFlowers.Count; i++)
+            {
+                if (stockedFlowers[i].plantId == plant.Id)
+                {
+                    return stockedFlowers[i].calculatedSellPrice;
+                }
+            }
+            return plant.SellPrice;
+        }
+
         /// <summary>Списать первый доступный цветок с витрины (для свободного заказа «?»).</summary>
         public bool TryConsumeFirstAvailableFlower(PlantDatabase db, out PlantData consumedPlant)
         {
+            return TryConsumeFirstAvailableFlower(db, out consumedPlant, out _);
+        }
+
+        /// <summary>Списать первый доступный цветок с витрины и вернуть его сохранённую цену продажи.</summary>
+        public bool TryConsumeFirstAvailableFlower(PlantDatabase db, out PlantData consumedPlant, out int calculatedSellPrice)
+        {
             consumedPlant = null;
-            string id = GetFirstAvailableFlowerId();
-            if (string.IsNullOrEmpty(id))
+            calculatedSellPrice = 0;
+            if (stockedFlowers.Count == 0)
             {
                 return false;
             }
 
+            ShopFlowerItem item = stockedFlowers[0];
+            stockedFlowers.RemoveAt(0);
+            calculatedSellPrice = item.calculatedSellPrice;
+
             if (db != null)
             {
-                consumedPlant = db.GetById(id);
+                consumedPlant = db.GetById(item.plantId);
             }
 
-            flowerStock[id]--;
+            RebuildStockDictionary();
             UpdateUI();
             InventoryChanged?.Invoke();
             return true;
@@ -148,15 +181,42 @@ namespace GreenShop
         /// <summary>Списать цветок при продаже покупателю.</summary>
         public bool TryConsumeFlower(PlantData plant)
         {
-            if (!HasFlower(plant))
+            return TryConsumeFlower(plant, out _);
+        }
+
+        /// <summary>Списать цветок указанного сорта и получить его сохранённую цену продажи.</summary>
+        public bool TryConsumeFlower(PlantData plant, out int calculatedSellPrice)
+        {
+            calculatedSellPrice = 0;
+            if (plant == null) return false;
+
+            int index = stockedFlowers.FindIndex(item => item.plantId == plant.Id);
+            if (index < 0)
             {
                 return false;
             }
 
-            flowerStock[plant.Id]--;
+            calculatedSellPrice = stockedFlowers[index].calculatedSellPrice;
+            stockedFlowers.RemoveAt(index);
+
+            RebuildStockDictionary();
             UpdateUI();
             InventoryChanged?.Invoke();
             return true;
+        }
+
+        private void RebuildStockDictionary()
+        {
+            flowerStock.Clear();
+            for (int i = 0; i < stockedFlowers.Count; i++)
+            {
+                string id = stockedFlowers[i].plantId;
+                if (!flowerStock.ContainsKey(id))
+                {
+                    flowerStock[id] = 0;
+                }
+                flowerStock[id]++;
+            }
         }
 
         /// <summary>Получить количество цветка в наличии.</summary>

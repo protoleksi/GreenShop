@@ -14,7 +14,7 @@ namespace GreenShop
         public static GameManager Instance { get; private set; }
 
         [Header("Стартовые значения (если сохранения нет)")]
-        [SerializeField] private double startingCoins = 5.0;
+        [SerializeField] private double startingCoins = 15.0;
         [SerializeField] private double startingIncomePerSecond = 0.0;
 
         [Header("Сохранение")]
