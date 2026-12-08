@@ -24,24 +24,24 @@ namespace GreenShop
         [Tooltip("Координаты стартовой клетки (центр сетки 5x5: X=2, Y=2).")]
         public Vector2Int startingCellCoords = new Vector2Int(2, 2);
 
-        [Header("Раскладка сетки по вайрфрейму (1920x1080)")]
-        [Tooltip("Размер одной клетки в пикселях Canvas (вайрфрейм: 154x101).")]
-        public Vector2 cellSize = new Vector2(154f, 101f);
+        [Header("Раскладка сетки по Figma (1920x1080)")]
+        [Tooltip("Размер одной клетки в пикселях Canvas (279x164).")]
+        public Vector2 cellSize = new Vector2(279f, 164f);
 
-        [Tooltip("Шаг между центрами клеток по X и Y (вайрфрейм: 262 по X, 186 по Y).")]
-        public Vector2 cellStep = new Vector2(262f, 186f);
+        [Tooltip("Шаг между клетками по X и Y (281.5 по X, 166.6 по Y).")]
+        public Vector2 cellStep = new Vector2(281.5f, 166.6f);
 
-        [Tooltip("Левый верхний угол первой клетки (0, 0) от левого верхнего угла экрана (109, 125).")]
-        public Vector2 firstCellTopLeft = new Vector2(109f, 125f);
+        [Tooltip("Левый верхний угол первой клетки (0, 0) от левого верхнего угла экрана (88.4, 148.7).")]
+        public Vector2 firstCellTopLeft = new Vector2(88.4f, 148.7f);
 
-        [Tooltip("Размер рамки вокруг всей сетки 5х5 (38..1402, 111..1034 -> 1364x923).")]
-        public Rect gridFrameRect = new Rect(38f, 111f, 1364f, 923f);
+        [Tooltip("Размер рамки вокруг всей сетки 5х5 (54..1529, 108..1023 -> 1475x915).")]
+        public Rect gridFrameRect = new Rect(54f, 108f, 1475f, 915f);
 
-        [Tooltip("Размер полоски времени под клеткой (154x24).")]
-        public Vector2 timeBarSize = new Vector2(154f, 24f);
+        [Tooltip("Размер полоски времени внутри нижней части клетки (210x20).")]
+        public Vector2 timeBarSize = new Vector2(210f, 20f);
 
-        [Tooltip("Зазор между клеткой и полоской времени (5 px).")]
-        public float timeBarGap = 5f;
+        [Tooltip("Отступ полоски времени от нижнего края клетки (4 px).")]
+        public float timeBarGap = 4f;
 
         [Header("Устаревшие параметры (для обратной совместимости)")]
         [Tooltip("Отступы между клетками по горизонтали и вертикали.")]

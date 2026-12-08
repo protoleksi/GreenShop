@@ -38,6 +38,7 @@ namespace GreenShop
         [Header("UI Ссылки")]
         [SerializeField] private Image cellBackground;
         [SerializeField] private Image highlightBorder;
+        [SerializeField] private Image emptyMoundVisual;
         [SerializeField] private Image plantVisual;
         [SerializeField] private TimeBar timeBar;
         [SerializeField] private GameObject lockOverlay;
@@ -46,10 +47,10 @@ namespace GreenShop
         [SerializeField] private TMP_Text cellPriceText;
 
         [Header("Цвета подсветки")]
-        [SerializeField] private Color highlightValidColor = new Color(0.2f, 0.85f, 0.4f, 0.85f);
-        [SerializeField] private Color highlightInvalidColor = new Color(0.95f, 0.25f, 0.25f, 0.85f);
-        [SerializeField] private Color defaultCellColor = new Color(0.12f, 0.16f, 0.22f, 0.95f);
-        [SerializeField] private Color lockedCellColor = new Color(0.06f, 0.08f, 0.12f, 0.75f);
+        [SerializeField] private Color highlightValidColor = new Color(0.30f, 0.85f, 0.40f, 0.90f);
+        [SerializeField] private Color highlightInvalidColor = new Color(0.95f, 0.25f, 0.25f, 0.90f);
+        [SerializeField] private Color defaultCellColor = new Color(0f, 0f, 0f, 0f);
+        [SerializeField] private Color lockedCellColor = new Color(0f, 0f, 0f, 0f);
 
         private PlantState state = PlantState.Empty;
         private PlantData currentPlant;
@@ -118,7 +119,7 @@ namespace GreenShop
 
                 if (plantVisual != null)
                 {
-                    float scale = Mathf.Lerp(0.35f, 1.0f, growthProgress);
+                    float scale = Mathf.Lerp(0.75f, 1.0f, growthProgress);
                     plantVisual.transform.localScale = new Vector3(scale, scale, 1f);
                 }
 
@@ -444,11 +445,14 @@ namespace GreenShop
 
             if (!isUnlocked || state == PlantState.Empty)
             {
+                if (emptyMoundVisual != null) emptyMoundVisual.gameObject.SetActive(isUnlocked);
                 if (plantVisual != null) plantVisual.gameObject.SetActive(false);
                 if (timeBar != null) timeBar.SetHidden();
                 UpdateSynergyVisuals();
                 return;
             }
+
+            if (emptyMoundVisual != null) emptyMoundVisual.gameObject.SetActive(false);
 
             switch (state)
             {
@@ -456,7 +460,12 @@ namespace GreenShop
                     if (plantVisual != null)
                     {
                         plantVisual.gameObject.SetActive(true);
-                        plantVisual.color = currentPlant != null ? currentPlant.PlantColor : Color.white;
+                        Sprite growingSp = currentPlant != null ? currentPlant.GrowingSprite : null;
+                        plantVisual.sprite = growingSp;
+                        plantVisual.preserveAspect = true;
+                        plantVisual.color = growingSp != null ? Color.white : (currentPlant != null ? currentPlant.PlantColor : Color.white);
+                        float scale = Mathf.Lerp(0.75f, 1.0f, growthProgress);
+                        plantVisual.transform.localScale = new Vector3(scale, scale, 1f);
                     }
                     if (timeBar != null && currentPlant != null)
                     {
@@ -467,7 +476,14 @@ namespace GreenShop
                     break;
 
                 case PlantState.NeedsWater:
-                    if (plantVisual != null) plantVisual.gameObject.SetActive(true);
+                    if (plantVisual != null)
+                    {
+                        plantVisual.gameObject.SetActive(true);
+                        Sprite waterSp = currentPlant != null ? currentPlant.GrowingSprite : null;
+                        plantVisual.sprite = waterSp;
+                        plantVisual.preserveAspect = true;
+                        plantVisual.color = waterSp != null ? new Color(0.84f, 0.90f, 1f, 1f) : (currentPlant != null ? currentPlant.PlantColor : Color.white);
+                    }
                     if (timeBar != null)
                     {
                         timeBar.SetNeedsWater(growthProgress);
@@ -478,8 +494,11 @@ namespace GreenShop
                     if (plantVisual != null)
                     {
                         plantVisual.gameObject.SetActive(true);
+                        Sprite ripeSp = currentPlant != null ? currentPlant.RipeSprite : null;
+                        plantVisual.sprite = ripeSp;
+                        plantVisual.preserveAspect = true;
                         plantVisual.transform.localScale = Vector3.one;
-                        plantVisual.color = currentPlant != null ? currentPlant.PlantColor : Color.white;
+                        plantVisual.color = ripeSp != null ? Color.white : (currentPlant != null ? currentPlant.PlantColor : Color.white);
                     }
                     if (timeBar != null)
                     {
@@ -513,7 +532,7 @@ namespace GreenShop
                 {
                     int calcPrice = GetCalculatedSellPrice();
                     bool hasBonus = synergySellPriceBonus > 0.001f;
-                    cellPriceText.text = hasBonus ? $"<color=#4ade80>{calcPrice} 🪙</color>" : $"{calcPrice} 🪙";
+                    cellPriceText.text = hasBonus ? $"<color=#4ade80>{calcPrice} м.</color>" : $"{calcPrice} м.";
                 }
             }
         }

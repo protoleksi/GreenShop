@@ -16,12 +16,18 @@ MonoBehaviour:
   growTime: 300
   seedPrice: 1300
   sellPrice: 3175
+  fertilizerCost: 260
   xpReward: 85
   needsWaterTime: 120
+  repeatWatering: 0
+  waterPatienceTime: 150
   role: 1
   season: 3
   icon: {fileID: 0}
   grownSprite: {fileID: 0}
+  growingSprite: {fileID: 0}
+  ripeSprite: {fileID: 0}
+  seedPacketSprite: {fileID: 0}
   plantColor: {r: 0.12, g: 0.45, b: 0.22, a: 1}
   description: "\u0414\u043E\u043B\u043B\u0430\u0440\u043E\u0432\u043E\u0435 \u0434\u0435\u0440\u0435\u0432\u043E: \u0441\u0438\u043C\u0432\u043E\u043B \u0431\u043E\u0433\u0430\u0442\u0441\u0442\u0432\u0430 \u043B\u0430\u0432\u043A\u0438."
   price: 10

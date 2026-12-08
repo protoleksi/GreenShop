@@ -89,6 +89,7 @@ namespace GreenShop
                 if (plant.Icon != null)
                 {
                     plantIcon.sprite = plant.Icon;
+                    plantIcon.preserveAspect = true;
                     plantIcon.color = Color.white;
                 }
                 else

@@ -364,9 +364,9 @@ namespace GreenShop
             totalXp += xpEarned;
             XpChanged?.Invoke(xpEarned, totalXp);
 
-            // Всплывающий текст над покупателем (только +N 🪙, без XP)
+            // Всплывающий текст над покупателем (только +N, без XP)
             Vector3 textPos = customer != null ? customer.transform.position + Vector3.up * 2f : Vector3.zero;
-            ShowFloatingReward($"+{coinsEarned} 🪙", textPos);
+            ShowFloatingReward($"+{coinsEarned} м.", textPos);
 
             // Глобальное событие продажи
             PlantEvents.TriggerSold(soldPlant, coinsEarned, xpEarned);

@@ -24,26 +24,26 @@ namespace GreenShop
         [SerializeField] private SpriteRenderer[] flowerRenderers = new SpriteRenderer[12];
         [SerializeField] private UnityEngine.UI.Image[] flowerImages = new UnityEngine.UI.Image[12];
 
-        // 4 ряда × 3 колонки опорных мировых координат по основанию горшка:
-        // Col X: 204, 443, 672 px -> -7.56, -5.17, -2.88
-        // Row Y: 367, 600, 823, 1048 px -> 1.73, -0.60, -2.83, -5.08
+        // 4 ряда × 3 колонки опорных мировых координат по основанию горшка (по стеллажу Figma):
+        // Col X: 204, 448, 679 px -> -7.56, -5.12, -2.81
+        // Row Y (дно горшка): 335, 567, 791, 1018 px -> 2.05, -0.27, -2.51, -4.78
         public static readonly Vector3[] DefaultSlotPositions = new Vector3[]
         {
-            new Vector3(-7.56f,  1.73f, 0f), // Ряд 0, Кол 0
-            new Vector3(-5.17f,  1.73f, 0f), // Ряд 0, Кол 1
-            new Vector3(-2.88f,  1.73f, 0f), // Ряд 0, Кол 2
+            new Vector3(-7.56f,  2.05f, 0f), // Ряд 0, Кол 0
+            new Vector3(-5.12f,  2.05f, 0f), // Ряд 0, Кол 1
+            new Vector3(-2.81f,  2.05f, 0f), // Ряд 0, Кол 2
 
-            new Vector3(-7.56f, -0.60f, 0f), // Ряд 1, Кол 0
-            new Vector3(-5.17f, -0.60f, 0f), // Ряд 1, Кол 1
-            new Vector3(-2.88f, -0.60f, 0f), // Ряд 1, Кол 2
+            new Vector3(-7.56f, -0.27f, 0f), // Ряд 1, Кол 0
+            new Vector3(-5.12f, -0.27f, 0f), // Ряд 1, Кол 1
+            new Vector3(-2.81f, -0.27f, 0f), // Ряд 1, Кол 2
 
-            new Vector3(-7.56f, -2.83f, 0f), // Ряд 2, Кол 0
-            new Vector3(-5.17f, -2.83f, 0f), // Ряд 2, Кол 1
-            new Vector3(-2.88f, -2.83f, 0f), // Ряд 2, Кол 2
+            new Vector3(-7.56f, -2.51f, 0f), // Ряд 2, Кол 0
+            new Vector3(-5.12f, -2.51f, 0f), // Ряд 2, Кол 1
+            new Vector3(-2.81f, -2.51f, 0f), // Ряд 2, Кол 2
 
-            new Vector3(-7.56f, -5.08f, 0f), // Ряд 3, Кол 0
-            new Vector3(-5.17f, -5.08f, 0f), // Ряд 3, Кол 1
-            new Vector3(-2.88f, -5.08f, 0f), // Ряд 3, Кол 2
+            new Vector3(-7.56f, -4.78f, 0f), // Ряд 3, Кол 0
+            new Vector3(-5.12f, -4.78f, 0f), // Ряд 3, Кол 1
+            new Vector3(-2.81f, -4.78f, 0f), // Ряд 3, Кол 2
         };
 
         private void Start()
@@ -114,6 +114,7 @@ namespace GreenShop
                     {
                         img.gameObject.SetActive(true);
                         img.sprite = sprite;
+                        img.preserveAspect = true;
                         img.color = col;
                     }
                 }
