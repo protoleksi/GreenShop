@@ -32,10 +32,10 @@ namespace GreenShop
         [SerializeField] private GameObject lockOverlay;
 
         [Header("Цвета")]
-        [SerializeField] private Color normalFillColor = new Color(0.12f, 0.16f, 0.24f, 0.95f);
-        [SerializeField] private Color lockedFillColor = new Color(0.08f, 0.10f, 0.15f, 0.85f);
-        [SerializeField] private Color normalPriceColor = new Color(0.98f, 0.85f, 0.35f, 1f);
-        [SerializeField] private Color insufficientPriceColor = new Color(0.95f, 0.30f, 0.30f, 1f);
+        [SerializeField] private Color normalFillColor = new Color(0.96f, 0.87f, 0.74f, 0.92f);
+        [SerializeField] private Color lockedFillColor = new Color(0.76f, 0.67f, 0.56f, 0.85f);
+        [SerializeField] private Color normalPriceColor = new Color(0.32f, 0.20f, 0.10f, 1f);
+        [SerializeField] private Color insufficientPriceColor = new Color(0.82f, 0.16f, 0.16f, 1f);
 
         public PlantData Plant => plant;
         public bool IsUnlocked => isUnlocked;
@@ -79,10 +79,12 @@ namespace GreenShop
 
                 if (iconImage != null)
                 {
-                    if (plant.PlantIcon != null)
+                    Sprite pkt = plant.SeedPacketSprite ?? plant.PlantIcon;
+                    if (pkt != null)
                     {
-                        iconImage.sprite = plant.PlantIcon;
-                        iconImage.color = isUnlocked ? Color.white : Color.gray;
+                        iconImage.sprite = pkt;
+                        iconImage.preserveAspect = true;
+                        iconImage.color = isUnlocked ? Color.white : new Color(0.55f, 0.55f, 0.55f, 0.85f);
                     }
                     else
                     {

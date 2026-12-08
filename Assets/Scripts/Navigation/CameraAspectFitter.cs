@@ -61,8 +61,16 @@ namespace GreenShop
                 targetCamera.orthographicSize = fixedOrthoSize;
             }
 
-            lastScreenWidth = Screen.width;
-            lastScreenHeight = Screen.height;
+            if (targetCamera.targetTexture != null)
+            {
+                lastScreenWidth = targetCamera.targetTexture.width;
+                lastScreenHeight = targetCamera.targetTexture.height;
+            }
+            else
+            {
+                lastScreenWidth = Screen.width;
+                lastScreenHeight = Screen.height;
+            }
 
             if (lastScreenWidth <= 0 || lastScreenHeight <= 0)
             {

@@ -98,8 +98,10 @@ namespace GreenShop.EditorTools
             Assert(mapViewport.Find("MapContent/NodesContainer/Node_u1") == null, "В ветке УЮТ нет лишних узлов-заглушек");
 
             // Скриншот 1: начальный экран улучшений (камера в Зоне 2: (0, -10.8, -10))
+            var camCtrl = UnityEngine.Object.FindAnyObjectByType<ZoneCameraController>();
             Vector3 oldCamPos = cam.transform.position;
             cam.transform.position = new Vector3(0f, -10.8f, -10f);
+            camCtrl?.UpdateButtonVisibility(ZoneCameraController.ZoneUpgrades);
             CaptureView(cam, "stage6_upgrades_initial.png");
 
             // Выдаём монеты для тестирования всех покупок
@@ -226,6 +228,7 @@ namespace GreenShop.EditorTools
             tickMethod.Invoke(customerManager, new object[] { true });
 
             cam.transform.position = oldCamPos;
+            camCtrl?.UpdateButtonVisibility(ZoneCameraController.ZoneShop);
             CaptureView(cam, "stage6_shop_autoseller_and_12shelves.png");
 
             // Доводим таймер авто-продавца до 10с -> должна сработать автоматическая продажа!
@@ -263,8 +266,11 @@ namespace GreenShop.EditorTools
             int height = 1080;
             var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var prevRt = cam.targetTexture;
+            var prevRect = cam.rect;
 
             cam.targetTexture = rt;
+            cam.rect = new Rect(0f, 0f, 1f, 1f);
+            cam.orthographicSize = 5.4f;
             cam.Render();
 
             RenderTexture.active = rt;
@@ -273,6 +279,7 @@ namespace GreenShop.EditorTools
             tex.Apply();
 
             cam.targetTexture = prevRt;
+            cam.rect = prevRect;
             RenderTexture.active = null;
             RenderTexture.ReleaseTemporary(rt);
 
