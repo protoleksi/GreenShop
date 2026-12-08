@@ -308,7 +308,7 @@ namespace GreenShop
             {
                 int calculatedPrice = cell.LastHarvestedSellPrice > 0 ? cell.LastHarvestedSellPrice : harvested.SellPrice;
                 ShopInventory.Instance.TryAddFlower(harvested, calculatedPrice, 1);
-                ShowFloatingFeedback($"Собран цветок «{harvested.PlantName}» ({calculatedPrice} 🪙)!");
+                ShowFloatingFeedback($"Собран цветок «{harvested.PlantName}» ({calculatedPrice} м.)!");
             }
         }
 
@@ -326,7 +326,7 @@ namespace GreenShop
                         int calcPrice = cell.GetCalculatedSellPrice();
                         string bonusSummary = cell.GetSynergySummaryText();
                         string bonusLine = string.IsNullOrEmpty(bonusSummary) ? string.Empty : $" ({bonusSummary})";
-                        cursorTooltip.text = $"{cell.CurrentPlant.PlantName}: продажа {calcPrice} 🪙{bonusLine}";
+                        cursorTooltip.text = $"{cell.CurrentPlant.PlantName}: продажа {calcPrice} м.{bonusLine}";
                         if (cursorFollower != null) cursorFollower.gameObject.SetActive(true);
                         if (cursorIcon != null) cursorIcon.gameObject.SetActive(false);
                     }
@@ -368,9 +368,11 @@ namespace GreenShop
                 switch (currentItem.Type)
                 {
                     case HandItemType.Seed:
-                        if (currentItem.Plant != null && currentItem.Plant.PlantIcon != null)
+                        Sprite pkt = currentItem.Plant != null ? (currentItem.Plant.SeedPacketSprite ?? currentItem.Plant.PlantIcon) : null;
+                        if (pkt != null)
                         {
-                            cursorIcon.sprite = currentItem.Plant.PlantIcon;
+                            cursorIcon.sprite = pkt;
+                            cursorIcon.preserveAspect = true;
                             cursorIcon.color = Color.white;
                         }
                         else
@@ -382,11 +384,13 @@ namespace GreenShop
 
                     case HandItemType.WateringCan:
                         if (wateringCanSprite != null) cursorIcon.sprite = wateringCanSprite;
+                        cursorIcon.preserveAspect = true;
                         cursorIcon.color = Color.white;
                         break;
 
                     case HandItemType.Fertilizer:
                         if (fertilizerSprite != null) cursorIcon.sprite = fertilizerSprite;
+                        cursorIcon.preserveAspect = true;
                         cursorIcon.color = Color.white;
                         break;
                 }
