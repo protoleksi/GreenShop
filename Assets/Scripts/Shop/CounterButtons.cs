@@ -96,7 +96,7 @@ namespace GreenShop
             if (sellButtonText != null)
             {
                 int price = overridePrice >= 0 ? overridePrice : (plant != null ? plant.SellPrice : 0);
-                sellButtonText.text = inStock ? $"Продать (+{price} 🪙)" : "Нет на витрине";
+                sellButtonText.text = inStock ? $"Продать (+{price} м.)" : "Нет на витрине";
             }
 
             if (refuseButton != null)

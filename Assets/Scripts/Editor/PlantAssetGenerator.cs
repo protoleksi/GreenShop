@@ -90,6 +90,7 @@ namespace GreenShop.EditorTools
                 so.FindProperty("plantColor").colorValue = def.Color;
                 so.FindProperty("season").enumValueIndex = (int)def.Season;
                 so.FindProperty("description").stringValue = def.Description;
+                BindFigmaSpritesForPlant(so, def.FileName);
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 EditorUtility.SetDirty(plant);
@@ -119,6 +120,70 @@ namespace GreenShop.EditorTools
             AssetDatabase.Refresh();
 
             Debug.Log($"[GreenShop] Успешно создано/обновлено {plants.Count} растений из диздока в базе {DatabasePath}.");
+        }
+
+        private static void BindFigmaSpritesForPlant(SerializedObject so, string fileName)
+        {
+            string iconPath = null;
+            string growingPath = null;
+            string ripePath = null;
+            string seedPath = null;
+
+            switch (fileName)
+            {
+                case "Plant_01_Daisy":
+                    iconPath = "Assets/Art/Figma/Shop/shop_pot_gerbera.png";
+                    growingPath = "Assets/Art/Figma/Plants/plant_gerbera_growing.png";
+                    ripePath = "Assets/Art/Figma/Plants/plant_gerbera_ripe.png";
+                    seedPath = "Assets/Art/Figma/Greenhouse/seed_gerbera.png";
+                    break;
+                case "Plant_02_Lavender":
+                    iconPath = "Assets/Art/Figma/Shop/shop_pot_lavender.png";
+                    growingPath = "Assets/Art/Figma/Plants/plant_lavender_growing.png";
+                    ripePath = "Assets/Art/Figma/Plants/plant_lavender_ripe.png";
+                    seedPath = "Assets/Art/Figma/Greenhouse/seed_lavender.png";
+                    break;
+                case "Plant_03_Sunflower":
+                    iconPath = "Assets/Art/Figma/Shop/shop_pot_sunflower.png";
+                    growingPath = "Assets/Art/Figma/Plants/plant_sunflower_growing.png";
+                    ripePath = "Assets/Art/Figma/Plants/plant_sunflower_ripe.png";
+                    seedPath = "Assets/Art/Figma/Greenhouse/seed_sunflower.png";
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(iconPath))
+            {
+                var potSprite = LoadFigmaSprite(iconPath);
+                so.FindProperty("icon").objectReferenceValue = potSprite;
+                so.FindProperty("grownSprite").objectReferenceValue = potSprite;
+            }
+            if (!string.IsNullOrEmpty(growingPath))
+            {
+                so.FindProperty("growingSprite").objectReferenceValue = LoadFigmaSprite(growingPath);
+            }
+            if (!string.IsNullOrEmpty(ripePath))
+            {
+                so.FindProperty("ripeSprite").objectReferenceValue = LoadFigmaSprite(ripePath);
+            }
+            if (!string.IsNullOrEmpty(seedPath))
+            {
+                so.FindProperty("seedPacketSprite").objectReferenceValue = LoadFigmaSprite(seedPath);
+            }
+        }
+
+        private static Sprite LoadFigmaSprite(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && (importer.textureType != TextureImporterType.Sprite || !importer.alphaIsTransparency || importer.mipmapEnabled))
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 100;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static void EnsureFolder(string path)

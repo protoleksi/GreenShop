@@ -63,19 +63,23 @@ namespace GreenShop
                     case HandItemType.Seed:
                         labelText.text = seedPlant != null ? seedPlant.PlantName : "Семена";
                         if (priceBadgeText != null) priceBadgeText.text = seedPlant != null ? $"{seedPlant.SeedPrice}" : "";
-                        if (iconImage != null && seedPlant != null) iconImage.color = isUnlocked ? seedPlant.PlantColor : Color.gray;
+                        if (iconImage != null && seedPlant != null)
+                        {
+                            Sprite sp = seedPlant.SeedPacketSprite ?? seedPlant.PlantIcon;
+                            iconImage.color = isUnlocked ? (sp != null ? Color.white : seedPlant.PlantColor) : Color.gray;
+                        }
                         break;
 
                     case HandItemType.WateringCan:
                         labelText.text = "Лейка";
                         if (priceBadgeText != null) priceBadgeText.text = "";
-                        if (iconImage != null) iconImage.color = new Color(0.35f, 0.75f, 0.95f);
+                        if (iconImage != null) iconImage.color = iconImage.sprite != null ? Color.white : new Color(0.35f, 0.75f, 0.95f);
                         break;
 
                     case HandItemType.Fertilizer:
-                        labelText.text = "Пакет удобрений";
+                        labelText.text = "Удобрение";
                         if (priceBadgeText != null) priceBadgeText.text = "5";
-                        if (iconImage != null) iconImage.color = new Color(0.95f, 0.75f, 0.25f);
+                        if (iconImage != null) iconImage.color = iconImage.sprite != null ? Color.white : new Color(0.95f, 0.75f, 0.25f);
                         break;
                 }
             }
