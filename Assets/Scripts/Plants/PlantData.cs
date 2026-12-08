@@ -61,6 +61,9 @@ namespace GreenShop
         [Header("Отображение")]
         [SerializeField] private Sprite icon;
         [SerializeField] private Sprite grownSprite;
+        [SerializeField] private Sprite growingSprite;
+        [SerializeField] private Sprite ripeSprite;
+        [SerializeField] private Sprite seedPacketSprite;
         [SerializeField] private Color plantColor = new Color(0.95f, 0.85f, 0.35f, 1f);
 
         [TextArea(2, 4)]
@@ -84,6 +87,9 @@ namespace GreenShop
         public Sprite Icon => icon;
         public Sprite PlantIcon => icon;
         public Sprite GrownSprite => grownSprite;
+        public Sprite GrowingSprite => growingSprite != null ? growingSprite : icon;
+        public Sprite RipeSprite => ripeSprite != null ? ripeSprite : (grownSprite != null ? grownSprite : icon);
+        public Sprite SeedPacketSprite => seedPacketSprite != null ? seedPacketSprite : icon;
         public Color PlantColor => plantColor;
         public string Description => description;
 
