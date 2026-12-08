@@ -630,12 +630,14 @@ namespace GreenShop.EditorTools
                 AssetDatabase.SaveAssets();
             }
 
-            // 2. Задний план Торгового зала (послойно по Figma: стена, текстура, пол, угол, навесные полки, дымка, дверь, свет)
+            // 2. Задний план Торгового зала (послойно по Figma: белый фон фрейма, текстура листьев, полупрозрачный персиковый фон, пол, угол, навесные полки, дымка, дверь, свет)
             var bgRoot = CreateCenteredUI("ShopBackground", parent, new Vector2(1920, 1080), Vector2.zero, Color.clear);
             bgRoot.GetComponent<Image>().raycastTarget = false;
 
-            CreateShopLayer("WallBase", bgRoot.transform, Vector2.zero, new Vector2(1920, 1080), wallBaseSprite);
+            var wallBackdrop = CreateTopLeftUI("WallBackdrop", bgRoot.transform, new Vector2(1920, 1080), Vector2.zero, Color.white);
+            wallBackdrop.GetComponent<Image>().raycastTarget = false;
             CreateShopLayer("WallTexture", bgRoot.transform, Vector2.zero, new Vector2(1870, 991), wallTexSprite);
+            CreateShopLayer("WallBase", bgRoot.transform, Vector2.zero, new Vector2(1920, 1080), wallBaseSprite);
             CreateShopLayer("Floor", bgRoot.transform, new Vector2(0, 1019), new Vector2(1920, 61), floorSprite);
             CreateShopLayer("CornerTrim", bgRoot.transform, Vector2.zero, new Vector2(1920, 922), cornerSprite);
             CreateShopLayer("ShelfRight", bgRoot.transform, new Vector2(1177, 39), new Vector2(424, 404), shelfRightSprite);
