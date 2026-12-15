@@ -45,6 +45,8 @@ namespace GreenShop
         [SerializeField] private GameObject synergyBadgeRoot;
         [SerializeField] private TMP_Text synergyBadgeText;
         [SerializeField] private TMP_Text cellPriceText;
+        [SerializeField] private GameObject fertilizerPriceRoot;
+        [SerializeField] private TMP_Text fertilizerPriceText;
 
         [Header("Цвета подсветки")]
         [SerializeField] private Color highlightValidColor = new Color(0.30f, 0.85f, 0.40f, 0.90f);
@@ -80,8 +82,33 @@ namespace GreenShop
         public event Action<GridCell> StateChanged;
         public event Action<GridCell> CellClicked;
 
+        private void OnEnable()
+        {
+            InteractionController.HandItemChanged -= OnHandItemChanged;
+            InteractionController.HandItemChanged += OnHandItemChanged;
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.CoinsChanged -= OnCoinsChanged;
+                GameManager.Instance.CoinsChanged += OnCoinsChanged;
+            }
+        }
+
+        private void OnDisable()
+        {
+            InteractionController.HandItemChanged -= OnHandItemChanged;
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.CoinsChanged -= OnCoinsChanged;
+            }
+        }
+
         private void Start()
         {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.CoinsChanged -= OnCoinsChanged;
+                GameManager.Instance.CoinsChanged += OnCoinsChanged;
+            }
             if (!isUnlocked)
             {
                 state = PlantState.Empty;
@@ -89,6 +116,9 @@ namespace GreenShop
             UpdateVisuals();
             SetHighlight(CellHighlight.None);
         }
+
+        private void OnHandItemChanged(ItemInHand _) => UpdateFertilizerPriceBadge();
+        private void OnCoinsChanged(double _) => UpdateFertilizerPriceBadge();
 
         private void Update()
         {
@@ -99,25 +129,13 @@ namespace GreenShop
                 float speedMult = EffectiveGrowthSpeedMultiplier;
                 float baseGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime);
 
-                // Запрос полива (при «Капельном поливе» рост не ставится на паузу — полив срабатывает автоматически)
+                // Запрос полива
                 if (currentPlant.NeedsWaterTime > 0f && elapsedGrowthTime >= nextWaterAt && nextWaterAt < baseGrowTime - 0.1f)
                 {
-                    if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasAutoWatering())
-                    {
-                        wateringsCompleted++;
-                        hasBeenWatered = true;
-                        nextWaterAt = (currentPlant.RepeatWatering && currentPlant.NeedsWaterTime > 0f)
-                            ? (wateringsCompleted + 1) * currentPlant.NeedsWaterTime
-                            : float.MaxValue;
-                        PlantEvents.TriggerWatered(this, currentPlant);
-                    }
-                    else
-                    {
-                        state = PlantState.NeedsWater;
-                        UpdateVisuals();
-                        StateChanged?.Invoke(this);
-                        return;
-                    }
+                    state = PlantState.NeedsWater;
+                    UpdateVisuals();
+                    StateChanged?.Invoke(this);
+                    return;
                 }
 
                 elapsedGrowthTime += Time.deltaTime * speedMult;
@@ -544,8 +562,43 @@ namespace GreenShop
                 {
                     int calcPrice = GetCalculatedSellPrice();
                     bool hasBonus = synergySellPriceBonus > 0.001f;
-                    cellPriceText.text = hasBonus ? $"<color=#4ade80>{calcPrice} м.</color>" : $"{calcPrice} м.";
+                    cellPriceText.text = hasBonus ? $"<color=#4ade80>{calcPrice}</color>" : $"{calcPrice}";
                 }
+            }
+
+            UpdateFertilizerPriceBadge();
+        }
+
+        public void UpdateFertilizerPriceBadge()
+        {
+            if (fertilizerPriceRoot == null && fertilizerPriceText == null) return;
+
+            bool holdingFertilizer = InteractionController.Instance != null
+                && InteractionController.Instance.CurrentItem.Type == HandItemType.Fertilizer;
+            int maxFert = GreenhouseGrid.Instance?.Config != null ? GreenhouseGrid.Instance.Config.maxFertilizerPerPlant : 1;
+            bool canFertilizeHere = holdingFertilizer
+                && isUnlocked
+                && state == PlantState.Growing
+                && currentPlant != null
+                && fertilizeCount < maxFert;
+
+            if (fertilizerPriceRoot != null)
+            {
+                fertilizerPriceRoot.SetActive(canFertilizeHere);
+            }
+            else if (fertilizerPriceText != null)
+            {
+                fertilizerPriceText.gameObject.SetActive(canFertilizeHere);
+            }
+
+            if (canFertilizeHere && fertilizerPriceText != null)
+            {
+                int cost = currentPlant.FertilizerCost;
+                bool canAfford = GameManager.Instance == null || GameManager.Instance.Coins >= cost;
+                fertilizerPriceText.text = cost.ToString();
+                fertilizerPriceText.color = canAfford
+                    ? new Color(1f, 0.90f, 0.42f, 1f)
+                    : new Color(0.97f, 0.36f, 0.36f, 1f);
             }
         }
 
