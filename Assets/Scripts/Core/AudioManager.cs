@@ -14,6 +14,7 @@ namespace GreenShop
         public static AudioManager Instance { get; private set; }
 
         public const string MutePrefsKey = "greenshop_muted";
+        public const string VolumePrefsKey = "greenshop_volume";
 
         [Header("Конфигурация")]
         [SerializeField] private AudioConfig config;
@@ -22,7 +23,9 @@ namespace GreenShop
         [SerializeField] private AudioSource bgmSource;
         [SerializeField] private AudioSource sfxSource;
 
-        [Header("Кнопка Mute в HUD")]
+        [Header("Громкость и HUD")]
+        [SerializeField, Range(0f, 1f)] private float masterVolume = 1f;
+        [SerializeField] private Slider volumeSlider;
         [SerializeField] private Button muteButton;
         [SerializeField] private Image muteButtonBg;
         [SerializeField] private TMP_Text muteButtonLabel;
@@ -30,12 +33,16 @@ namespace GreenShop
         [SerializeField] private Color mutedColor = new Color(0.68f, 0.62f, 0.56f, 0.88f);
 
         private bool isMuted;
+        private float lastNonZeroVolume = 1f;
+        private bool isUpdatingSlider;
         private bool eventsSubscribed;
 
         public bool IsMuted => isMuted;
+        public float MasterVolume => masterVolume;
         public AudioConfig Config => config;
 
         public event Action<bool> MuteChanged;
+        public event Action<float> VolumeChanged;
         public event Action<string> ClipPlayed;
 
         private void Awake()
@@ -49,8 +56,10 @@ namespace GreenShop
             Instance = this;
             EnsureAudioSources();
 
-            isMuted = PlayerPrefs.GetInt(MutePrefsKey, 0) == 1;
-            ApplyMuteState();
+            masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePrefsKey, 1f));
+            lastNonZeroVolume = masterVolume > 0.001f ? masterVolume : 0.5f;
+            isMuted = PlayerPrefs.GetInt(MutePrefsKey, 0) == 1 || masterVolume <= 0.001f;
+            ApplyVolumeAndMuteState();
         }
 
         private void OnEnable()
@@ -61,6 +70,11 @@ namespace GreenShop
                 muteButton.onClick.RemoveListener(ToggleMute);
                 muteButton.onClick.AddListener(ToggleMute);
             }
+            if (volumeSlider != null)
+            {
+                volumeSlider.onValueChanged.RemoveListener(OnVolumeSliderChanged);
+                volumeSlider.onValueChanged.AddListener(OnVolumeSliderChanged);
+            }
         }
 
         private void OnDisable()
@@ -70,12 +84,16 @@ namespace GreenShop
             {
                 muteButton.onClick.RemoveListener(ToggleMute);
             }
+            if (volumeSlider != null)
+            {
+                volumeSlider.onValueChanged.RemoveListener(OnVolumeSliderChanged);
+            }
         }
 
         private void Start()
         {
             TryStartBgm();
-            RefreshMuteButtonUI();
+            RefreshAudioUI();
         }
 
         private void OnDestroy()
@@ -103,22 +121,32 @@ namespace GreenShop
             }
         }
 
-        public void SetupReferences(AudioConfig audioConfig, Button muteBtn, Image muteBg, TMP_Text muteTxt)
+        public void SetupReferences(AudioConfig audioConfig, Button muteBtn, Image muteBg, TMP_Text muteTxt, Slider volSlider = null)
         {
             config = audioConfig;
             muteButton = muteBtn;
             muteButtonBg = muteBg;
             muteButtonLabel = muteTxt;
+            volumeSlider = volSlider;
             EnsureAudioSources();
-            RefreshMuteButtonUI();
+            RefreshAudioUI();
         }
 
         public void ToggleMute()
         {
-            SetMuted(!isMuted);
-            if (!isMuted)
+            if (isMuted)
             {
+                if (masterVolume <= 0.001f)
+                {
+                    masterVolume = lastNonZeroVolume > 0.001f ? lastNonZeroVolume : 0.5f;
+                    PlayerPrefs.SetFloat(VolumePrefsKey, masterVolume);
+                }
+                SetMuted(false);
                 PlayButtonClick();
+            }
+            else
+            {
+                SetMuted(true);
             }
         }
 
@@ -128,14 +156,44 @@ namespace GreenShop
             PlayerPrefs.SetInt(MutePrefsKey, isMuted ? 1 : 0);
             PlayerPrefs.Save();
 
-            ApplyMuteState();
+            ApplyVolumeAndMuteState();
             if (!isMuted)
             {
                 TryStartBgm();
             }
 
-            RefreshMuteButtonUI();
+            RefreshAudioUI();
             MuteChanged?.Invoke(isMuted);
+        }
+
+        public void SetMasterVolume(float volume)
+        {
+            masterVolume = Mathf.Clamp01(volume);
+            if (masterVolume > 0.001f)
+            {
+                lastNonZeroVolume = masterVolume;
+            }
+
+            isMuted = masterVolume <= 0.001f;
+            PlayerPrefs.SetFloat(VolumePrefsKey, masterVolume);
+            PlayerPrefs.SetInt(MutePrefsKey, isMuted ? 1 : 0);
+            PlayerPrefs.Save();
+
+            ApplyVolumeAndMuteState();
+            if (!isMuted)
+            {
+                TryStartBgm();
+            }
+
+            RefreshAudioUI();
+            MuteChanged?.Invoke(isMuted);
+            VolumeChanged?.Invoke(masterVolume);
+        }
+
+        private void OnVolumeSliderChanged(float value)
+        {
+            if (isUpdatingSlider) return;
+            SetMasterVolume(value);
         }
 
         public void PlayButtonClick()
@@ -149,7 +207,7 @@ namespace GreenShop
 
             ClipPlayed?.Invoke(clip.name);
 
-            if (isMuted || sfxSource == null) return;
+            if (isMuted || masterVolume <= 0.001f || sfxSource == null) return;
 
             float pitch = 1f;
             if (randomizePitch && config != null)
@@ -158,20 +216,20 @@ namespace GreenShop
             }
 
             sfxSource.pitch = pitch;
-            float vol = config != null ? config.SfxVolume : 0.85f;
+            float vol = (config != null ? config.SfxVolume : 0.85f) * masterVolume;
             sfxSource.PlayOneShot(clip, vol);
         }
 
         public void TryStartBgm()
         {
-            if (isMuted || config == null || config.BgmMain == null || bgmSource == null) return;
+            if (isMuted || masterVolume <= 0.001f || config == null || config.BgmMain == null || bgmSource == null) return;
 
             if (bgmSource.clip != config.BgmMain)
             {
                 bgmSource.clip = config.BgmMain;
             }
             bgmSource.loop = true;
-            bgmSource.volume = config.BgmVolume;
+            bgmSource.volume = config.BgmVolume * masterVolume;
 
             if (!bgmSource.isPlaying)
             {
@@ -198,13 +256,20 @@ namespace GreenShop
             sfxSource.spatialBlend = 0f;
         }
 
-        private void ApplyMuteState()
+        private void ApplyVolumeAndMuteState()
         {
-            if (bgmSource != null) bgmSource.mute = isMuted;
-            if (sfxSource != null) sfxSource.mute = isMuted;
+            if (bgmSource != null)
+            {
+                bgmSource.mute = isMuted;
+                bgmSource.volume = (isMuted || config == null) ? 0f : config.BgmVolume * masterVolume;
+            }
+            if (sfxSource != null)
+            {
+                sfxSource.mute = isMuted;
+            }
         }
 
-        private void RefreshMuteButtonUI()
+        private void RefreshAudioUI()
         {
             if (muteButtonLabel != null)
             {
@@ -217,6 +282,13 @@ namespace GreenShop
             if (muteButtonBg != null)
             {
                 muteButtonBg.color = isMuted ? mutedColor : unmutedColor;
+            }
+
+            if (volumeSlider != null)
+            {
+                isUpdatingSlider = true;
+                volumeSlider.value = isMuted ? 0f : masterVolume;
+                isUpdatingSlider = false;
             }
         }
 

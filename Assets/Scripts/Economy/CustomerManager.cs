@@ -375,21 +375,24 @@ namespace GreenShop
                 SetSaleDebuff(false);
             }
 
+            int repay = 0;
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.AddCoins(coinsEarned);
+                repay = GameManager.Instance.RepaySeedDebtOnSale(coinsEarned, GetMinUnlockedSeedCost());
             }
+            int netEarned = Mathf.Max(0, coinsEarned - repay);
 
             totalServedCount++;
             totalXp += xpEarned;
             XpChanged?.Invoke(xpEarned, totalXp);
 
-            // Всплывающий текст над покупателем (только +N, без XP)
+            // Всплывающий текст над покупателем (+N или +net (-repay долг))
             Vector3 textPos = customer != null ? customer.transform.position + Vector3.up * 2f : Vector3.zero;
-            ShowFloatingReward($"+{coinsEarned} м.", textPos);
+            string rewardText = repay > 0 ? $"+{netEarned} (-{repay} долг)" : $"+{coinsEarned} м.";
+            ShowFloatingReward(rewardText, textPos);
 
             // Глобальное событие продажи
-            PlantEvents.TriggerSold(soldPlant, coinsEarned, xpEarned);
+            PlantEvents.TriggerSold(soldPlant, netEarned, xpEarned);
 
             // Покупатель доволен и уходит
             EndOrderAndLeave(true);
@@ -475,6 +478,27 @@ namespace GreenShop
                     config.SetSpawnIntervalMultiplier(delay / baseInterval);
                 }
             }
+        }
+
+        /// <summary>Минимальная цена семени среди открытых сортов (для расчёта безопасного удержания долга).</summary>
+        public int GetMinUnlockedSeedCost()
+        {
+            int minCost = int.MaxValue;
+            if (unlockedOrders != null)
+            {
+                for (int i = 0; i < unlockedOrders.Count; i++)
+                {
+                    if (unlockedOrders[i] != null && unlockedOrders[i].SeedPrice < minCost)
+                    {
+                        minCost = unlockedOrders[i].SeedPrice;
+                    }
+                }
+            }
+            if (minCost == int.MaxValue && plantDatabase != null && plantDatabase.Count > 0 && plantDatabase.Plants[0] != null)
+            {
+                minCost = plantDatabase.Plants[0].SeedPrice;
+            }
+            return minCost == int.MaxValue ? 5 : Mathf.Max(1, minCost);
         }
 
         public bool CheckOrderInStock(out PlantData plantToSell)
