@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1796fc2bfc8edca479d81b594a65ba84, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Assembly-CSharp::GreenShop.AudioConfig
+  bgmMain: {fileID: 8300000, guid: 113fc905df5391e4b9907e78c28eb6c7, type: 3}
+  bgmVolume: 0.3
+  sfxVolume: 0.85
+  pitchMin: 0.96
+  pitchMax: 1.04
+  bigSaleThreshold: 30
+  sfxPlant: {fileID: 8300000, guid: 4e300d18613768f4e851940e90f15f2e, type: 3}
+  sfxWater: {fileID: 8300000, guid: e05e3cdb7c9f26f4489c2d9b767ebdf0, type: 3}
+  sfxFertilize: {fileID: 8300000, guid: 340011b113f60ba43bdcc6484f6d31ed, type: 3}
+  sfxHarvest: {fileID: 8300000, guid: c4efa7e99a29b5941a7ab83bac40aadd, type: 3}
+  sfxPickWateringCan: {fileID: 8300000, guid: cf3c20fca9400924f8fbc953fd57e464, type: 3}
+  sfxPickPack: {fileID: 8300000, guid: c9c02e13a40a75241a78d2c56644b879, type: 3}
+  sfxCoinsSmall: {fileID: 8300000, guid: 3f529754e69d34e468ec9f2bdce431d8, type: 3}
+  sfxCoinsBig: {fileID: 8300000, guid: e783b9b7e2fadd94195b3325f3f1b1e2, type: 3}
+  sfxUpgrade: {fileID: 8300000, guid: 8522e0730e2e981478dc9df0ff8f7a09, type: 3}
+  sfxButton: {fileID: 8300000, guid: 683f0bbbe091bfb4b9c8cd3128787520, type: 3}

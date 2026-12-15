@@ -90,9 +90,10 @@
 * **Узлы ветки РОСТ**: `new_bed` (7 уровней), `fertilizer_boost` (2 уровня: `150` → 25%, `600` → 35%), `seed_lavender` (`40`), `seed_sunflower` (`180`).
 * **Узлы ветки ТОРГОВЛЯ**: `fast_customers` (`60`), `craft_packaging` (`80`), `extra_shelves` (2 уровня: `60`, `280`), `auto_seller` (`450`).
 
-### 3.6. Сохранения и финал сезона (`SaveSystem`, `SaveData`, `SaveManager`, `SeasonEndUI`)
+### 3.6. Сохранения, аудио и финал сезона (`SaveSystem`, `SaveManager`, `AudioManager`, `SeasonEndUI`)
 * **`SaveSystem.cs`**: WebGL-безопасное сохранение через **`PlayerPrefs`** (ключ `greenshop_save`, `SaveData` v2). Использование `System.IO` / `Application.persistentDataPath` запрещено ради совместимости с WebGL.
 * **`SaveManager.cs`**: автосохранение с троттлингом (`GameConfig.AutoSaveThrottleSeconds`), немедленное сохранение при `OnApplicationPause` / `OnApplicationFocus(false)` / `OnApplicationQuit`, а также `RestartNewGame()` для чистого сброса прогресса.
+* **`AudioManager.cs` / `AudioConfig.asset`**: зацикленный `bgmSource` (с автозапуском при первом пользовательском клике/нажатии для WebGL) и `sfxSource` (`PlayOneShot`, рандомизация `pitch` `0.96–1.04`). Кнопка `Btn_MuteAudio` в HUD сохраняет флаг `greenshop_muted` в `PlayerPrefs`. Все клипы лежат в `Assets/Audio/` под латинскими именами.
 * **`SeasonEndUI.cs`**: кнопка `Btn_FinishSeason` в правом верхнем углу HUD становится активной при `Coins >= GameConfig.WinCoinsThreshold` (3000), открывает модальное окно `SeasonEndModal` («Играть дальше» / «Начать заново»).
 
 ---
@@ -101,5 +102,5 @@
 1. **Ветка**: Активная ветка разработки — `feature/mvp-completion`.
 2. **Запрет несогласованного пуша**: Строго запрещено выполнять `git push` без явного подтверждения пользователя.
 3. **Идентификаторы и конфиги**: Использовать краткие имена (1–3 слова), все числа баланса и пороги хранить в ScriptableObject-конфигах, избегать эмодзи (включая `🪙`) в UI-текстах.
-4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage75TestRunner.RunBuildAndAllTests` (Этап 7.5 + регрессия 7, 6.5, 4, 5, 6).
+4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage76TestRunner.RunBuildAndAllTests` (Этап 7.6 + регрессия 7.5, 7, 6.5, 4, 5, 6).
 5. **Актуализация**: Фиксировать прогресс этапов в [PLAN.md](file:///C:/Users/User/UnityProjects/GreenShop/PLAN.md).

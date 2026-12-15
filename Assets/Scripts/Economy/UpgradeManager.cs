@@ -128,6 +128,7 @@ namespace GreenShop
         private readonly HashSet<string> purchasedSet = new HashSet<string>();
 
         public event Action<UpgradeItem> UpgradePurchased;
+        public static event Action<UpgradeItem> AnyUpgradePurchased;
 
         private void Awake()
         {
@@ -189,6 +190,7 @@ namespace GreenShop
 
             UpdateHint($"<color=#4ade80>Улучшение «{item.title}» (Ур. {item.currentLevel}/{item.MaxLevel}) приобретено!</color>");
             UpgradePurchased?.Invoke(item);
+            AnyUpgradePurchased?.Invoke(item);
             return true;
         }
 

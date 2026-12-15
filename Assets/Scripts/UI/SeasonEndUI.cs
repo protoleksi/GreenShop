@@ -117,6 +117,7 @@ namespace GreenShop
         public void OpenModal()
         {
             if (modalRoot == null) return;
+            AudioManager.Instance?.PlayButtonClick();
 
             double coins = GameManager.Instance != null ? GameManager.Instance.Coins : 0.0;
             int sold = GameManager.Instance != null ? GameManager.Instance.TotalSoldFlowers : 0;
@@ -135,6 +136,7 @@ namespace GreenShop
 
         public void CloseModal()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (modalRoot != null)
             {
                 modalRoot.SetActive(false);
@@ -143,7 +145,8 @@ namespace GreenShop
 
         private void HandleRestartClicked()
         {
-            CloseModal();
+            AudioManager.Instance?.PlayButtonClick();
+            if (modalRoot != null) modalRoot.SetActive(false);
             if (SaveManager.Instance != null)
             {
                 SaveManager.Instance.RestartNewGame();
