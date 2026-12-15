@@ -16,8 +16,11 @@ namespace GreenShop
         [Tooltip("Базовый интервал между покупателями (пока касса свободна).")]
         [SerializeField, Min(1f)] private float spawnInterval = 20f;
 
-        [Tooltip("Время терпения покупателя у кассы.")]
-        [SerializeField, Min(3f)] private float patienceDuration = 30f;
+        [Tooltip("Включён ли таймер терпения покупателя (по MVP выключен — ждёт до обслуживания).")]
+        [SerializeField] private bool patienceEnabled = false;
+
+        [Tooltip("Время терпения покупателя у кассы при включённом таймере.")]
+        [SerializeField, Min(3f)] private float patienceDuration = 25f;
 
         [Header("Движение")]
         [Tooltip("Скорость ходьбы покупателя (юнитов в секунду).")]
@@ -52,6 +55,7 @@ namespace GreenShop
         public float FirstCustomerDelay => firstCustomerDelay;
         public float SpawnInterval => spawnInterval * spawnIntervalMultiplier;
         public float BaseSpawnInterval => spawnInterval;
+        public bool PatienceEnabled => patienceEnabled;
         public float PatienceDuration => patienceDuration;
         public float MoveSpeed => moveSpeed;
         public float WalkWobbleFrequency => walkWobbleFrequency;
@@ -66,6 +70,11 @@ namespace GreenShop
         public void SetSpawnIntervalMultiplier(float multiplier)
         {
             spawnIntervalMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
+        }
+
+        public void SetPatienceEnabled(bool enabled)
+        {
+            patienceEnabled = enabled;
         }
 
         private void OnEnable()

@@ -237,6 +237,32 @@ namespace GreenShop
 
         public IReadOnlyDictionary<string, int> GetAllStock() => flowerStock;
 
+        public List<ShopFlowerItem> CaptureSaveData()
+        {
+            return new List<ShopFlowerItem>(stockedFlowers);
+        }
+
+        public void ApplySaveData(List<ShopFlowerItem> savedItems)
+        {
+            stockedFlowers.Clear();
+            if (savedItems != null)
+            {
+                foreach (var item in savedItems)
+                {
+                    if (item == null || string.IsNullOrEmpty(item.plantId)) continue;
+                    stockedFlowers.Add(new ShopFlowerItem
+                    {
+                        plantId = item.plantId,
+                        calculatedSellPrice = Mathf.Max(1, item.calculatedSellPrice)
+                    });
+                }
+            }
+
+            RebuildStockDictionary();
+            UpdateUI();
+            InventoryChanged?.Invoke();
+        }
+
         public void UpdateUI()
         {
             if (shelfSummaryLabel == null) return;
