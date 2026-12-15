@@ -14,6 +14,7 @@ namespace GreenShop
 
         public int version = CurrentVersion;
         public double coins = 15.0;
+        public int seedDebt = 0;
         public int totalSoldFlowers = 0;
         public bool hasSaleDebuff = false;
 

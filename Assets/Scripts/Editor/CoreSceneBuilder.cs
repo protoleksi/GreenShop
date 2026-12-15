@@ -215,6 +215,7 @@ namespace GreenShop.EditorTools
             {
                 BuildSeasonEndHUD(screenCanvasGo.transform, gameConfig);
                 BuildMuteAudioHUD(screenCanvasGo.transform, audioMgr, audioConfig);
+                BuildSoftlockAdvanceHUD(screenCanvasGo.transform, plantDb);
             }
 
             // Сбрасываем viewport на полный 16:9 (чтобы batchmode 4:3 не сохранял letterbox в сцену)
@@ -1805,8 +1806,11 @@ namespace GreenShop.EditorTools
         {
             var oldMute = canvasTransform.Find("Btn_MuteAudio");
             if (oldMute != null) Object.DestroyImmediate(oldMute.gameObject);
+            var oldSlider = canvasTransform.Find("VolumeSlider");
+            if (oldSlider != null) Object.DestroyImmediate(oldSlider.gameObject);
 
             var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png");
+            var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/circle_white.png");
             var btnGo = new GameObject("Btn_MuteAudio", typeof(RectTransform), typeof(Image), typeof(Button));
             btnGo.transform.SetParent(canvasTransform, false);
             var btnRt = btnGo.GetComponent<RectTransform>();
@@ -1845,11 +1849,140 @@ namespace GreenShop.EditorTools
             lblTmp.alignment = TextAlignmentOptions.Center;
             lblTmp.color = new Color(0.24f, 0.16f, 0.09f, 1f);
 
+            // Ползунок громкости слева от Btn_MuteAudio (в единой бежево-коричневой палитре)
+            var sliderGo = new GameObject("VolumeSlider", typeof(RectTransform), typeof(Slider));
+            sliderGo.transform.SetParent(canvasTransform, false);
+            var sRt = sliderGo.GetComponent<RectTransform>();
+            sRt.anchorMin = new Vector2(1f, 1f);
+            sRt.anchorMax = new Vector2(1f, 1f);
+            sRt.pivot = new Vector2(1f, 1f);
+            sRt.anchoredPosition = new Vector2(-398f, -31f);
+            sRt.sizeDelta = new Vector2(120f, 24f);
+
+            var bgGo = new GameObject("Background", typeof(RectTransform), typeof(Image));
+            bgGo.transform.SetParent(sliderGo.transform, false);
+            var bgRt = bgGo.GetComponent<RectTransform>();
+            bgRt.anchorMin = new Vector2(0f, 0.25f);
+            bgRt.anchorMax = new Vector2(1f, 0.75f);
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            var bgImg = bgGo.GetComponent<Image>();
+            if (panelSprite != null) { bgImg.sprite = panelSprite; bgImg.type = Image.Type.Sliced; }
+            bgImg.color = new Color(0.36f, 0.25f, 0.16f, 0.92f);
+
+            var fillAreaGo = new GameObject("Fill Area", typeof(RectTransform));
+            fillAreaGo.transform.SetParent(sliderGo.transform, false);
+            var faRt = fillAreaGo.GetComponent<RectTransform>();
+            faRt.anchorMin = new Vector2(0f, 0.25f);
+            faRt.anchorMax = new Vector2(1f, 0.75f);
+            faRt.offsetMin = new Vector2(4f, 0f);
+            faRt.offsetMax = new Vector2(-4f, 0f);
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillGo.transform.SetParent(fillAreaGo.transform, false);
+            var fRt = fillGo.GetComponent<RectTransform>();
+            fRt.anchorMin = Vector2.zero;
+            fRt.anchorMax = Vector2.one;
+            fRt.offsetMin = Vector2.zero;
+            fRt.offsetMax = Vector2.zero;
+            var fillImg = fillGo.GetComponent<Image>();
+            fillImg.color = new Color(0.86f, 0.71f, 0.36f, 1f);
+
+            var handleAreaGo = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleAreaGo.transform.SetParent(sliderGo.transform, false);
+            var haRt = handleAreaGo.GetComponent<RectTransform>();
+            haRt.anchorMin = Vector2.zero;
+            haRt.anchorMax = Vector2.one;
+            haRt.offsetMin = new Vector2(8f, 0f);
+            haRt.offsetMax = new Vector2(-8f, 0f);
+
+            var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handleGo.transform.SetParent(handleAreaGo.transform, false);
+            var hRt = handleGo.GetComponent<RectTransform>();
+            hRt.sizeDelta = new Vector2(18f, 18f);
+            var handleImg = handleGo.GetComponent<Image>();
+            if (circleSprite != null) handleImg.sprite = circleSprite;
+            handleImg.color = new Color(0.96f, 0.91f, 0.80f, 1f);
+            var hOut = handleGo.AddComponent<Outline>();
+            hOut.effectColor = new Color(0.36f, 0.24f, 0.14f, 1f);
+            hOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var volSlider = sliderGo.GetComponent<Slider>();
+            volSlider.fillRect = fRt;
+            volSlider.handleRect = hRt;
+            volSlider.targetGraphic = handleImg;
+            volSlider.minValue = 0f;
+            volSlider.maxValue = 1f;
+            volSlider.value = 1f;
+
             if (audioMgr != null)
             {
-                audioMgr.SetupReferences(audioConfig, muteBtn, btnImg, lblTmp);
+                audioMgr.SetupReferences(audioConfig, muteBtn, btnImg, lblTmp, volSlider);
                 EditorUtility.SetDirty(audioMgr);
             }
+        }
+
+        private static void BuildSoftlockAdvanceHUD(Transform canvasTransform, PlantDatabase plantDb)
+        {
+            var oldBtn = canvasTransform.Find("Btn_SeedAdvance");
+            if (oldBtn != null) Object.DestroyImmediate(oldBtn.gameObject);
+            var oldDebt = canvasTransform.Find("SeedDebtBadge");
+            if (oldDebt != null) Object.DestroyImmediate(oldDebt.gameObject);
+
+            var softlockUi = canvasTransform.GetComponent<SoftlockAdvanceUI>();
+            if (softlockUi == null)
+            {
+                softlockUi = canvasTransform.gameObject.AddComponent<SoftlockAdvanceUI>();
+            }
+
+            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png");
+
+            // Кнопка «Аванс (+X)» справа от счётчика монет
+            var advGo = new GameObject("Btn_SeedAdvance", typeof(RectTransform), typeof(Image), typeof(Button));
+            advGo.transform.SetParent(canvasTransform, false);
+            var advRt = advGo.GetComponent<RectTransform>();
+            advRt.anchorMin = new Vector2(0f, 1f);
+            advRt.anchorMax = new Vector2(0f, 1f);
+            advRt.pivot = new Vector2(0f, 1f);
+            advRt.anchoredPosition = new Vector2(196f, -20f);
+            advRt.sizeDelta = new Vector2(186f, 44f);
+
+            var advImg = advGo.GetComponent<Image>();
+            if (panelSprite != null) { advImg.sprite = panelSprite; advImg.type = Image.Type.Sliced; }
+            advImg.color = new Color(0.97f, 0.88f, 0.62f, 0.98f);
+            var advOut = advGo.AddComponent<Outline>();
+            advOut.effectColor = new Color(0.45f, 0.30f, 0.16f, 1f);
+            advOut.effectDistance = new Vector2(2f, -2f);
+
+            var advBtn = advGo.GetComponent<Button>();
+            advBtn.targetGraphic = advImg;
+
+            var advLbl = CreateCenteredText("Label", advGo.transform, new Vector2(176f, 36f), Vector2.zero, "Аванс (+5)", 17f, FontStyles.Bold, new Color(0.24f, 0.16f, 0.09f, 1f));
+            advGo.SetActive(false);
+
+            // Бейдж активного долга «Долг: -N»
+            var debtGo = new GameObject("SeedDebtBadge", typeof(RectTransform), typeof(Image));
+            debtGo.transform.SetParent(canvasTransform, false);
+            var dRt = debtGo.GetComponent<RectTransform>();
+            dRt.anchorMin = new Vector2(0f, 1f);
+            dRt.anchorMax = new Vector2(0f, 1f);
+            dRt.pivot = new Vector2(0f, 1f);
+            dRt.anchoredPosition = new Vector2(394f, -20f);
+            dRt.sizeDelta = new Vector2(138f, 44f);
+
+            var debtImg = debtGo.GetComponent<Image>();
+            if (panelSprite != null) { debtImg.sprite = panelSprite; debtImg.type = Image.Type.Sliced; }
+            debtImg.color = new Color(0.95f, 0.87f, 0.83f, 0.95f);
+            debtImg.raycastTarget = false;
+            var dOut = debtGo.AddComponent<Outline>();
+            dOut.effectColor = new Color(0.62f, 0.28f, 0.24f, 1f);
+            dOut.effectDistance = new Vector2(2f, -2f);
+
+            var debtLbl = CreateCenteredText("Label", debtGo.transform, new Vector2(128f, 36f), Vector2.zero, "Долг: -2", 16f, FontStyles.Bold, new Color(0.65f, 0.20f, 0.18f, 1f));
+            debtGo.SetActive(false);
+
+            softlockUi.SetupReferences(plantDb, advBtn, advLbl, debtGo, debtLbl);
+            EditorUtility.SetDirty(softlockUi);
         }
 
         private static void DestroyIfExists(string name)
