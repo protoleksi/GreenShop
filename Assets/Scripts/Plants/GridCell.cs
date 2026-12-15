@@ -99,13 +99,25 @@ namespace GreenShop
                 float speedMult = EffectiveGrowthSpeedMultiplier;
                 float baseGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime);
 
-                // Запрос полива (поддерживает однократный и периодический полив, например каждые 15с у Подсолнуха)
+                // Запрос полива (при «Капельном поливе» рост не ставится на паузу — полив срабатывает автоматически)
                 if (currentPlant.NeedsWaterTime > 0f && elapsedGrowthTime >= nextWaterAt && nextWaterAt < baseGrowTime - 0.1f)
                 {
-                    state = PlantState.NeedsWater;
-                    UpdateVisuals();
-                    StateChanged?.Invoke(this);
-                    return;
+                    if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasAutoWatering())
+                    {
+                        wateringsCompleted++;
+                        hasBeenWatered = true;
+                        nextWaterAt = (currentPlant.RepeatWatering && currentPlant.NeedsWaterTime > 0f)
+                            ? (wateringsCompleted + 1) * currentPlant.NeedsWaterTime
+                            : float.MaxValue;
+                        PlantEvents.TriggerWatered(this, currentPlant);
+                    }
+                    else
+                    {
+                        state = PlantState.NeedsWater;
+                        UpdateVisuals();
+                        StateChanged?.Invoke(this);
+                        return;
+                    }
                 }
 
                 elapsedGrowthTime += Time.deltaTime * speedMult;

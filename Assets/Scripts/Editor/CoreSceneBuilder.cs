@@ -775,6 +775,7 @@ namespace GreenShop.EditorTools
             var soBubble = new SerializedObject(orderBubbleComp);
             soBubble.FindProperty("bubbleRoot").objectReferenceValue = bubbleGo;
             soBubble.FindProperty("plantIcon").objectReferenceValue = bubbleIconImg;
+            soBubble.FindProperty("patienceBarRoot").objectReferenceValue = patBg;
             soBubble.FindProperty("patienceFill").objectReferenceValue = patFillImg;
             soBubble.FindProperty("outOfStockLabel").objectReferenceValue = outOfStockText;
             soBubble.FindProperty("anyFlowerSprite").objectReferenceValue = questionSprite;
@@ -1050,7 +1051,8 @@ namespace GreenShop.EditorTools
                 isPlaceholder = false
             });
 
-            // ВЕТКА «РОСТ» (линейные цепочки в зелёном регионе по Figma 156:1143 + Этап 6.2):
+            // ВЕТКА «РОСТ» по Figma 156:1143 + Диздок3 (6.7):
+            // снизу-слева 2 уровня удобрений, по центру грядки, справа-сверху 2 узла Селекции, в соединении автополив.
             list.Add(new TreeNodeData
             {
                 id = "new_bed",
@@ -1059,7 +1061,7 @@ namespace GreenShop.EditorTools
                 cost = 20,
                 levelCosts = new List<int> { 20, 65, 180, 420, 950, 2100, 4500 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.340f, 0.870f),
+                mapPosition = new Vector2(0.315f, 0.810f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1071,7 +1073,7 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Лаванды и заказы покупателей.",
                 cost = 40,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.347f, 0.720f),
+                mapPosition = new Vector2(0.392f, 0.730f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1083,7 +1085,19 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Подсолнуха и заказы покупателей.",
                 cost = 180,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.310f, 0.565f),
+                mapPosition = new Vector2(0.355f, 0.560f),
+                prerequisiteIds = new List<string> { "seed_lavender" },
+                isPlaceholder = false
+            });
+
+            list.Add(new TreeNodeData
+            {
+                id = "drip_irrigation",
+                title = "Капельный полив",
+                description = "Автополив: растения не встают на паузу при запросе воды.",
+                cost = 300,
+                branch = TreeBranch.Growth,
+                mapPosition = new Vector2(0.275f, 0.675f),
                 prerequisiteIds = new List<string> { "seed_lavender" },
                 isPlaceholder = false
             });
@@ -1091,11 +1105,17 @@ namespace GreenShop.EditorTools
             list.Add(new TreeNodeData
             {
                 id = "fertilizer_boost",
-                title = "Минеральный концентрат",
-                description = "Увеличивает срез времени от удобрения на +10% (итого 25%).",
+                title = "Улучшение удобрений",
+                description = "Повышает срез времени от удобрения.",
                 cost = 150,
+                levelCosts = new List<int> { 150, 600 },
+                levelDescriptions = new List<string>
+                {
+                    "Уровень 1 (Минеральный концентрат): срез времени удобрением до 25%.",
+                    "Уровень 2 (Стимулятор корней): срез времени удобрением до 35%."
+                },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.225f, 0.895f),
+                mapPosition = new Vector2(0.220f, 0.895f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });

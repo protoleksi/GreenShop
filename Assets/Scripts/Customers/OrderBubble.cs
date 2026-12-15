@@ -13,6 +13,7 @@ namespace GreenShop
         [Header("UI Элементы")]
         [SerializeField] private GameObject bubbleRoot;
         [SerializeField] private Image plantIcon;
+        [SerializeField] private GameObject patienceBarRoot;
         [SerializeField] private Image patienceFill;
         [SerializeField] private TMP_Text outOfStockLabel;
         [SerializeField] private Sprite anyFlowerSprite;
@@ -25,7 +26,8 @@ namespace GreenShop
         [SerializeField] private Color anyFlowerColor = new Color(0.98f, 0.85f, 0.35f, 1f);
 
         private PlantData currentPlant;
-        private float totalDuration = 30f;
+        private float totalDuration = 25f;
+        private bool showPatienceBar = false;
 
         public bool IsVisible => bubbleRoot != null && bubbleRoot.activeSelf;
         public PlantData CurrentOrder => currentPlant;
@@ -37,15 +39,20 @@ namespace GreenShop
             {
                 bubbleRoot = gameObject;
             }
+            if (patienceBarRoot == null && patienceFill != null && patienceFill.transform.parent != null)
+            {
+                patienceBarRoot = patienceFill.transform.parent.gameObject;
+            }
         }
 
         public void Show(PlantData plant, float duration, bool inStock)
         {
-            Show(plant, duration, inStock, false);
+            Show(plant, duration, inStock, false, false);
         }
 
-        public void Show(PlantData plant, float duration, bool inStock, bool isAnyFlower)
+        public void Show(PlantData plant, float duration, bool inStock, bool isAnyFlower, bool patienceEnabled = false)
         {
+            showPatienceBar = patienceEnabled;
             IsAnyFlowerOrder = isAnyFlower;
             currentPlant = isAnyFlower ? null : plant;
             totalDuration = Mathf.Max(0.1f, duration);
@@ -109,10 +116,18 @@ namespace GreenShop
 
         public void UpdateProgress(float currentPatience, float maxPatience, bool inStock)
         {
-            float progress = Mathf.Clamp01(currentPatience / maxPatience);
-
-            if (patienceFill != null)
+            if (patienceBarRoot == null && patienceFill != null && patienceFill.transform.parent != null)
             {
+                patienceBarRoot = patienceFill.transform.parent.gameObject;
+            }
+            if (patienceBarRoot != null)
+            {
+                patienceBarRoot.SetActive(showPatienceBar);
+            }
+
+            if (showPatienceBar && patienceFill != null)
+            {
+                float progress = Mathf.Clamp01(currentPatience / Mathf.Max(0.1f, maxPatience));
                 patienceFill.fillAmount = progress;
 
                 // Плавная смена цвета: Зеленый -> Желтый -> Красный
