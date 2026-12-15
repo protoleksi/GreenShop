@@ -78,7 +78,11 @@ namespace GreenShop
 
                     case HandItemType.Fertilizer:
                         labelText.text = "Удобрение";
-                        if (priceBadgeText != null) priceBadgeText.text = "5";
+                        if (priceBadgeText != null)
+                        {
+                            priceBadgeText.text = "";
+                            priceBadgeText.gameObject.SetActive(false);
+                        }
                         if (iconImage != null) iconImage.color = iconImage.sprite != null ? Color.white : new Color(0.95f, 0.75f, 0.25f);
                         break;
                 }

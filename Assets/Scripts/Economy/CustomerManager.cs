@@ -255,17 +255,32 @@ namespace GreenShop
 
             while (true)
             {
-                SpawnAndWalkCustomer();
+                int waveSize = config != null ? config.WaveSize : 3;
+                float intraDelay = config != null ? config.IntraWaveDelay : 0f;
 
-                // Ждем, пока покупатель не обслужен или не ушел
-                while (isCustomerActive)
+                for (int i = 0; i < waveSize; i++)
                 {
-                    yield return null;
+                    SpawnAndWalkCustomer();
+
+                    // Ждем, пока покупатель не обслужен или не ушел
+                    while (isCustomerActive)
+                    {
+                        yield return null;
+                    }
+
+                    // Пауза внутри волны (по умолчанию 0 — следующий идёт сразу после ухода предыдущего)
+                    if (i < waveSize - 1 && intraDelay > 0f)
+                    {
+                        yield return new WaitForSeconds(intraDelay);
+                    }
                 }
 
-                // Интервал между покупателями (пока касса свободна)
-                float interval = config != null ? config.SpawnInterval : 20f;
-                yield return new WaitForSeconds(interval);
+                // Перерыв после завершения группы покупателей (ускоряется улучшением fast_customers)
+                float cooldown = config != null ? config.WaveCooldown : 13.3f;
+                if (cooldown > 0f)
+                {
+                    yield return new WaitForSeconds(cooldown);
+                }
             }
         }
 
@@ -478,15 +493,15 @@ namespace GreenShop
 
             if (isAnyFlowerOrder)
             {
-                ShopFlowerItem first = ShopInventory.Instance.GetFirstAvailableFlowerItem();
-                if (first == null)
+                ShopFlowerItem best = ShopInventory.Instance.GetBestAnyFlowerItem(plantDatabase);
+                if (best == null)
                 {
                     plantToSell = null;
                     return false;
                 }
 
-                plantToSell = plantDatabase != null ? plantDatabase.GetById(first.plantId) : null;
-                instanceSellPrice = first.calculatedSellPrice;
+                plantToSell = plantDatabase != null ? plantDatabase.GetById(best.plantId) : null;
+                instanceSellPrice = best.calculatedSellPrice;
                 return plantToSell != null;
             }
 

@@ -93,9 +93,10 @@ namespace GreenShop
                     questionFallbackText.gameObject.SetActive(false);
                 }
 
-                if (plant.Icon != null)
+                Sprite orderSprite = plant.GrownSprite != null ? plant.GrownSprite : plant.Icon;
+                if (orderSprite != null)
                 {
-                    plantIcon.sprite = plant.Icon;
+                    plantIcon.sprite = orderSprite;
                     plantIcon.preserveAspect = true;
                     plantIcon.color = Color.white;
                 }

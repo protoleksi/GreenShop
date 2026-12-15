@@ -101,8 +101,9 @@ namespace GreenShop
                     // Занятый слот
                     PlantData plant = flowersOnShelf[i];
                     Sprite sprite = plant.GrownSprite != null ? plant.GrownSprite : plant.Icon;
+                    bool hasPlantSprite = sprite != null;
                     if (sprite == null) sprite = defaultFlowerSprite;
-                    Color col = (sprite == defaultFlowerSprite || sprite == null) ? plant.PlantColor : Color.white;
+                    Color col = hasPlantSprite ? Color.white : plant.PlantColor;
 
                     if (renderer != null)
                     {

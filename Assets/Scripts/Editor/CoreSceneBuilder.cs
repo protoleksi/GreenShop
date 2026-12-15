@@ -177,7 +177,7 @@ namespace GreenShop.EditorTools
                     var toUpgradesBtn = navPanel.transform.Find("Btn_ToUpgrades");
                     if (toUpgradesBtn != null)
                     {
-                        StyleOverlayNavButton(toUpgradesBtn, arrowLeftFigma, 90f, new Vector2(-520f, 12f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(140f, 82f), "Улучшения");
+                        StyleOverlayNavButton(toUpgradesBtn, arrowLeftFigma, 90f, new Vector2(50.1f, 6f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(140f, 82f), "Улучшения");
                     }
                 }
 
@@ -320,9 +320,33 @@ namespace GreenShop.EditorTools
                     flowerVisual.raycastTarget = false;
                     flowerVisualGo.SetActive(false);
 
-                    // Итоговая цена цветка в правом верхнем углу карточки клетки
-                    var cellPriceText = CreateCenteredText("CellPrice", cellGo.transform, new Vector2(68, 22), new Vector2(98, 60), "8 м.", 13, FontStyles.Bold, new Color(1f, 0.90f, 0.42f, 1f), TextAlignmentOptions.MidlineRight);
+                    // Итоговая цена цветка в правом верхнем углу карточки клетки (только число + монетка)
+                    var cellPriceText = CreateCenteredText("CellPrice", cellGo.transform, new Vector2(54, 22), new Vector2(88, 60), "8", 13, FontStyles.Bold, new Color(1f, 0.90f, 0.42f, 1f), TextAlignmentOptions.MidlineRight);
+                    var cellPriceCoin = CreateCenteredUI("CoinIcon", cellPriceText.transform, new Vector2(14, 14), new Vector2(36, 0), Color.white, coinIconSprite);
+                    cellPriceCoin.GetComponent<Image>().raycastTarget = false;
                     cellPriceText.gameObject.SetActive(false);
+
+                    // Плашка динамической цены удобрения (видна только когда в руке мешок удобрений)
+                    var fertPriceGo = new GameObject("FertilizerPrice", typeof(RectTransform), typeof(Image));
+                    fertPriceGo.transform.SetParent(cellGo.transform, false);
+                    var fpRt = fertPriceGo.GetComponent<RectTransform>();
+                    fpRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    fpRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    fpRt.pivot = new Vector2(0.5f, 0.5f);
+                    fpRt.sizeDelta = new Vector2(54f, 22f);
+                    fpRt.anchoredPosition = new Vector2(96f, -38f);
+                    var fpImg = fertPriceGo.GetComponent<Image>();
+                    fpImg.color = new Color(0.24f, 0.15f, 0.09f, 0.92f);
+                    if (tooltipPanelSprite != null)
+                    {
+                        fpImg.sprite = tooltipPanelSprite;
+                        fpImg.type = Image.Type.Sliced;
+                    }
+                    fpImg.raycastTarget = false;
+                    var fertPriceText = CreateCenteredText("Text", fertPriceGo.transform, new Vector2(32f, 20f), new Vector2(-8f, 0f), "1", 13, FontStyles.Bold, new Color(1f, 0.90f, 0.42f, 1f), TextAlignmentOptions.MidlineRight);
+                    var fertPriceCoin = CreateCenteredUI("CoinIcon", fertPriceGo.transform, new Vector2(13f, 13f), new Vector2(15f, 0f), Color.white, coinIconSprite);
+                    fertPriceCoin.GetComponent<Image>().raycastTarget = false;
+                    fertPriceGo.SetActive(false);
 
                     // Компактная плашка синергий сверху клетки (скрыта, если бонусов нет)
                     var synergyBadgeGo = new GameObject("SynergyBadge", typeof(RectTransform), typeof(Image));
@@ -405,6 +429,8 @@ namespace GreenShop.EditorTools
                     soCell.FindProperty("synergyBadgeRoot").objectReferenceValue = synergyBadgeGo;
                     soCell.FindProperty("synergyBadgeText").objectReferenceValue = synergyBadgeText;
                     soCell.FindProperty("cellPriceText").objectReferenceValue = cellPriceText;
+                    soCell.FindProperty("fertilizerPriceRoot").objectReferenceValue = fertPriceGo;
+                    soCell.FindProperty("fertilizerPriceText").objectReferenceValue = fertPriceText;
                     soCell.ApplyModifiedProperties();
 
                     createdCells.Add(cell);
@@ -440,18 +466,15 @@ namespace GreenShop.EditorTools
             soWater.ApplyModifiedProperties();
             waterSource.Setup(HandItemType.WateringCan, null, true);
 
-            // 2. Бочка с удобрениями (по центру справа, из Figma)
+            // 2. Бочка с удобрениями (по центру справа, из Figma — без фиксированной цены, она динамическая на грядках)
             Vector2 fertPos = new Vector2(colCenterX - 98f, 355f);
             var fertCard = CreateTopLeftUI("Shelf_Fertilizer", parent, new Vector2(196, 250), fertPos, Color.clear);
             var fertIcon = CreateCenteredUI("Icon", fertCard.transform, new Vector2(175, 215), new Vector2(0, 14), Color.white, fertilizerBarrelSprite);
             fertIcon.GetComponent<Image>().preserveAspect = true;
             fertIcon.GetComponent<Image>().raycastTarget = false;
-            var fertPill = CreateCenteredUI("LabelBg", fertCard.transform, new Vector2(182, 30), new Vector2(0, -108), new Color(0.32f, 0.21f, 0.13f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
+            var fertPill = CreateCenteredUI("LabelBg", fertCard.transform, new Vector2(138, 28), new Vector2(0, -108), new Color(0.32f, 0.21f, 0.13f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
             fertPill.GetComponent<Image>().raycastTarget = false;
-            var fertLabel = CreateCenteredText("Label", fertPill.transform, new Vector2(110, 26), new Vector2(-26, 0), "Удобрение", 13, FontStyles.Bold, new Color(0.98f, 0.94f, 0.86f));
-            var fertPrice = CreateCenteredText("PriceBadge", fertPill.transform, new Vector2(36, 26), new Vector2(46, 0), "5", 14, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f));
-            var fertCoin = CreateCenteredUI("CoinIcon", fertPill.transform, new Vector2(16, 16), new Vector2(72, 0), Color.white, coinIconSprite);
-            fertCoin.GetComponent<Image>().raycastTarget = false;
+            var fertLabel = CreateCenteredText("Label", fertPill.transform, new Vector2(130, 26), Vector2.zero, "Удобрение", 14, FontStyles.Bold, new Color(0.98f, 0.94f, 0.86f));
 
             var fertSource = fertCard.AddComponent<ShelfItemSource>();
             var soFert = new SerializedObject(fertSource);
@@ -459,7 +482,7 @@ namespace GreenShop.EditorTools
             soFert.FindProperty("isUnlocked").boolValue = true;
             soFert.FindProperty("iconImage").objectReferenceValue = fertIcon.GetComponent<Image>();
             soFert.FindProperty("labelText").objectReferenceValue = fertLabel;
-            soFert.FindProperty("priceBadgeText").objectReferenceValue = fertPrice;
+            soFert.FindProperty("priceBadgeText").objectReferenceValue = null;
             soFert.ApplyModifiedProperties();
             fertSource.Setup(HandItemType.Fertilizer, null, true);
 
@@ -631,6 +654,8 @@ namespace GreenShop.EditorTools
             var customerSilhouette = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/customer_silhouette.png");
             var flowerPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/Shop/shop_pot_gerbera.png")
                 ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
+            var defaultSlotPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png")
+                ?? flowerPotSprite;
             var questionSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_question.png");
 
             var wallBaseSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/Shop/shop_wall_base.png");
@@ -669,7 +694,7 @@ namespace GreenShop.EditorTools
             CreateShopLayer("Floor", bgRoot.transform, new Vector2(0, 1019), new Vector2(1920, 61), floorSprite);
             CreateShopLayer("CornerTrim", bgRoot.transform, Vector2.zero, new Vector2(1920, 922), cornerSprite);
             CreateShopLayer("ShelfRight", bgRoot.transform, new Vector2(1177, 39), new Vector2(424, 404), shelfRightSprite);
-            CreateShopLayer("ShelfLeft", bgRoot.transform, new Vector2(1165, 272), new Vector2(338, 177), shelfLeftSprite);
+            CreateShopLayer("ShelfLeft", bgRoot.transform, new Vector2(845, 268), new Vector2(338, 177), shelfLeftSprite);
             CreateShopLayer("PaleOverlay", bgRoot.transform, Vector2.zero, new Vector2(1920, 1080), paleOverlaySprite);
             CreateShopLayer("Door", bgRoot.transform, new Vector2(1673, 6), new Vector2(247, 1032), doorSprite);
             CreateShopLayer("WindowLight", bgRoot.transform, new Vector2(1227, 0), new Vector2(693, 1080), windowLightSprite);
@@ -731,7 +756,7 @@ namespace GreenShop.EditorTools
                     slotIdx++;
                 }
             }
-            shelfSlots.SetupSlots(slotRoots, null, flowerImages, plantDb, flowerPotSprite);
+            shelfSlots.SetupSlots(slotRoots, null, flowerImages, plantDb, defaultSlotPotSprite);
 
             // 4. Опорные точки перемещения покупателя (DoorPoint, CounterPoint, ExitPoint)
             // Покупатель стоит ногами на полу (canvas Y = -478), между стеллажом/дверью и передним слоем прилавка
@@ -769,7 +794,7 @@ namespace GreenShop.EditorTools
             CreateShopLayer("Counter", fgRoot.transform, new Vector2(803, 888), new Vector2(1117, 192), counterSprite);
             CreateShopLayer("CashRegister", fgRoot.transform, new Vector2(1443, 702), new Vector2(444, 329), registerSprite);
             CreateShopLayer("DeskBell", fgRoot.transform, new Vector2(1412, 895), new Vector2(113, 95), bellSprite);
-            CreateShopLayer("SleepingCat", fgRoot.transform, new Vector2(821, 792), new Vector2(339, 242), catSprite);
+            CreateShopLayer("SleepingCat", fgRoot.transform, new Vector2(821, 761.1f), new Vector2(339, 242), catSprite);
 
             // 7. Пузырь заказа (OrderBubble) — над головой покупателя
             var bubbleGo = CreateCenteredUI("OrderBubble", parent, new Vector2(158f, 138f), new Vector2(360f, 165f), new Color(0.97f, 0.92f, 0.84f, 0.97f), tooltipPanelSprite, Image.Type.Sliced);
@@ -1079,8 +1104,8 @@ namespace GreenShop.EditorTools
                 isPlaceholder = false
             });
 
-            // ВЕТКА «РОСТ» по Figma 156:1143 + Диздок3 (6.7):
-            // снизу-слева 2 уровня удобрений, по центру грядки, справа-сверху 2 узла Селекции, в соединении автополив.
+            // ВЕТКА «РОСТ» по Figma 156:1143 + Диздок3 (без Капельного полива — Этап 7.5):
+            // снизу-слева 2 уровня удобрений, по центру грядки, справа-сверху 2 узла Селекции.
             list.Add(new TreeNodeData
             {
                 id = "new_bed",
@@ -1114,18 +1139,6 @@ namespace GreenShop.EditorTools
                 cost = 180,
                 branch = TreeBranch.Growth,
                 mapPosition = new Vector2(0.355f, 0.560f),
-                prerequisiteIds = new List<string> { "seed_lavender" },
-                isPlaceholder = false
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "drip_irrigation",
-                title = "Капельный полив",
-                description = "Автополив: растения не встают на паузу при запросе воды.",
-                cost = 300,
-                branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.275f, 0.675f),
                 prerequisiteIds = new List<string> { "seed_lavender" },
                 isPlaceholder = false
             });

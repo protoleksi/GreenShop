@@ -9,12 +9,18 @@ namespace GreenShop
     [CreateAssetMenu(fileName = "CustomerConfig", menuName = "GreenShop/Конфиг покупателей (CustomerConfig)")]
     public class CustomerConfig : ScriptableObject
     {
-        [Header("Временные интервалы (секунды)")]
+        [Header("Временные интервалы и волны (секунды)")]
         [Tooltip("Задержка появления самого первого покупателя после старта.")]
         [SerializeField, Min(0.5f)] private float firstCustomerDelay = 8f;
 
-        [Tooltip("Базовый интервал между покупателями (пока касса свободна).")]
-        [SerializeField, Min(1f)] private float spawnInterval = 20f;
+        [Tooltip("Количество покупателей в одной волне (приходят подряд без паузы).")]
+        [SerializeField, Min(1)] private int waveSize = 3;
+
+        [Tooltip("Пауза между покупателями внутри одной волны (0 = следующий идёт сразу после ухода предыдущего).")]
+        [SerializeField, Min(0f)] private float intraWaveDelay = 0f;
+
+        [Tooltip("Базовый перерыв после завершения волны из N покупателей.")]
+        [SerializeField, Min(1f)] private float spawnInterval = 13.3f;
 
         [Tooltip("Включён ли таймер терпения покупателя (по MVP выключен — ждёт до обслуживания).")]
         [SerializeField] private bool patienceEnabled = false;
@@ -53,8 +59,12 @@ namespace GreenShop
         [SerializeField, Range(0.1f, 1f)] private float spawnIntervalMultiplier = 1f;
 
         public float FirstCustomerDelay => firstCustomerDelay;
-        public float SpawnInterval => spawnInterval * spawnIntervalMultiplier;
-        public float BaseSpawnInterval => spawnInterval;
+        public int WaveSize => waveSize;
+        public float IntraWaveDelay => intraWaveDelay;
+        public float WaveCooldown => spawnInterval * spawnIntervalMultiplier;
+        public float BaseWaveCooldown => spawnInterval;
+        public float SpawnInterval => WaveCooldown;
+        public float BaseSpawnInterval => BaseWaveCooldown;
         public bool PatienceEnabled => patienceEnabled;
         public float PatienceDuration => patienceDuration;
         public float MoveSpeed => moveSpeed;
@@ -86,6 +96,8 @@ namespace GreenShop
         private void OnValidate()
         {
             firstCustomerDelay = Mathf.Max(0.5f, firstCustomerDelay);
+            waveSize = Mathf.Max(1, waveSize);
+            intraWaveDelay = Mathf.Max(0f, intraWaveDelay);
             spawnInterval = Mathf.Max(1f, spawnInterval);
             patienceDuration = Mathf.Max(3f, patienceDuration);
             moveSpeed = Mathf.Max(0.5f, moveSpeed);
