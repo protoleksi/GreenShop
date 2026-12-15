@@ -183,8 +183,12 @@ namespace GreenShop
             bool customerWaiting = isCustomerActive && customer != null && customer.IsAtCounter && (currentOrder != null || isAnyFlowerOrder);
             if (customerWaiting)
             {
-                float patienceDuration = config != null ? config.PatienceDuration : 30f;
-                currentPatience -= Time.deltaTime;
+                bool patienceEnabled = config != null && config.PatienceEnabled;
+                float patienceDuration = config != null ? config.PatienceDuration : 25f;
+                if (patienceEnabled)
+                {
+                    currentPatience -= Time.deltaTime;
+                }
 
                 bool inStock = CheckOrderInStock(out PlantData previewPlant, out int previewInstancePrice);
 
@@ -204,7 +208,7 @@ namespace GreenShop
                     TickAutoSeller(inStock);
                 }
 
-                if (isCustomerActive && currentPatience <= 0f)
+                if (patienceEnabled && isCustomerActive && currentPatience <= 0f)
                 {
                     HandleTimeout();
                 }
@@ -275,7 +279,7 @@ namespace GreenShop
             currentOrder = isAnyFlowerOrder
                 ? null
                 : unlockedOrders[UnityEngine.Random.Range(0, unlockedOrders.Count)];
-            currentPatience = config != null ? config.PatienceDuration : 30f;
+            currentPatience = config != null ? config.PatienceDuration : 25f;
 
             // Выбираем цвет силуэта
             Color col = customerColors[UnityEngine.Random.Range(0, customerColors.Length)];
@@ -292,11 +296,12 @@ namespace GreenShop
             if (!isCustomerActive || (currentOrder == null && !isAnyFlowerOrder)) return;
 
             bool inStock = CheckOrderInStock(out PlantData previewPlant, out int previewInstancePrice);
-            float patience = config != null ? config.PatienceDuration : 30f;
+            bool patienceEnabled = config != null && config.PatienceEnabled;
+            float patience = config != null ? config.PatienceDuration : 25f;
 
             if (orderBubble != null)
             {
-                orderBubble.Show(currentOrder, patience, inStock, isAnyFlowerOrder);
+                orderBubble.Show(currentOrder, patience, inStock, isAnyFlowerOrder, patienceEnabled);
             }
 
             if (counterButtons != null)
@@ -584,7 +589,7 @@ namespace GreenShop
             isCustomerActive = true;
             isAnyFlowerOrder = false;
             currentOrder = plant;
-            currentPatience = config != null ? config.PatienceDuration : 30f;
+            currentPatience = config != null ? config.PatienceDuration : 25f;
         }
 
         public void SetTestAnyFlowerOrder()
@@ -592,7 +597,20 @@ namespace GreenShop
             isCustomerActive = true;
             isAnyFlowerOrder = true;
             currentOrder = null;
-            currentPatience = config != null ? config.PatienceDuration : 30f;
+            currentPatience = config != null ? config.PatienceDuration : 25f;
+        }
+
+        public void ApplySaveData(SaveData data)
+        {
+            if (data == null) return;
+            InitializeOrders();
+            SetSaleDebuff(data.hasSaleDebuff);
+            totalServedCount = Mathf.Max(0, data.totalSoldFlowers);
+            if (UpgradeManager.Instance != null && UpgradeManager.Instance.IsPurchased("auto_seller"))
+            {
+                hasAutoSeller = true;
+            }
+            UpdateAutoSellerUI();
         }
 
         public void SetupReferences(CustomerConfig cfg, Customer cust, OrderBubble bubble, CounterButtons buttons,

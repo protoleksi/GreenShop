@@ -44,16 +44,38 @@ namespace GreenShop.EditorTools
             var aspectFitter = cam.GetComponent<CameraAspectFitter>() ?? cam.gameObject.AddComponent<CameraAspectFitter>();
             aspectFitter.ApplyAspect();
 
-            // 2. Настраиваем стартовые монеты в GameManager
+            // 2. Настраиваем стартовые монеты в GameManager, GameConfig и SaveManager
+            var gameConfig = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Data/GameConfig.asset");
+            if (gameConfig == null)
+            {
+                gameConfig = ScriptableObject.CreateInstance<GameConfig>();
+                AssetDatabase.CreateAsset(gameConfig, "Assets/Data/GameConfig.asset");
+            }
+            var soConfig = new SerializedObject(gameConfig);
+            soConfig.FindProperty("startingCoins").intValue = 15;
+            soConfig.FindProperty("autoSaveThrottleSeconds").floatValue = 1.0f;
+            soConfig.FindProperty("winCoinsThreshold").intValue = 3000;
+            soConfig.ApplyModifiedProperties();
+            EditorUtility.SetDirty(gameConfig);
+
             var gm = Object.FindAnyObjectByType<GameManager>();
             if (gm != null)
             {
                 var soGm = new SerializedObject(gm);
-                soGm.FindProperty("startingCoins").doubleValue = 15.0; // старт с 15 монетами
+                soGm.FindProperty("startingCoins").doubleValue = gameConfig.StartingCoins;
                 soGm.FindProperty("startingIncomePerSecond").doubleValue = 0.0;
                 soGm.ApplyModifiedProperties();
                 EditorUtility.SetDirty(gm);
             }
+
+            var saveMgr = Object.FindAnyObjectByType<SaveManager>();
+            if (saveMgr == null)
+            {
+                var host = gm != null ? gm.gameObject : new GameObject("SaveManager");
+                saveMgr = host.AddComponent<SaveManager>();
+            }
+            saveMgr.SetupReferences(plantDb, gameConfig);
+            EditorUtility.SetDirty(saveMgr);
 
             // Загружаем или обновляем GreenhouseConfig под сетку 5x5 из Figma (2054:9334)
             var config = AssetDatabase.LoadAssetAtPath<GreenhouseConfig>(ConfigPath);
@@ -177,6 +199,12 @@ namespace GreenShop.EditorTools
                 }
 
                 camCtrl.UpdateButtonVisibility(ZoneCameraController.ZoneShop);
+            }
+
+            var screenCanvasGo = GameObject.Find("Canvas");
+            if (screenCanvasGo != null)
+            {
+                BuildSeasonEndHUD(screenCanvasGo.transform, gameConfig);
             }
 
             // Сбрасываем viewport на полный 16:9 (чтобы batchmode 4:3 не сохранял letterbox в сцену)
@@ -775,6 +803,7 @@ namespace GreenShop.EditorTools
             var soBubble = new SerializedObject(orderBubbleComp);
             soBubble.FindProperty("bubbleRoot").objectReferenceValue = bubbleGo;
             soBubble.FindProperty("plantIcon").objectReferenceValue = bubbleIconImg;
+            soBubble.FindProperty("patienceBarRoot").objectReferenceValue = patBg;
             soBubble.FindProperty("patienceFill").objectReferenceValue = patFillImg;
             soBubble.FindProperty("outOfStockLabel").objectReferenceValue = outOfStockText;
             soBubble.FindProperty("anyFlowerSprite").objectReferenceValue = questionSprite;
@@ -1050,7 +1079,8 @@ namespace GreenShop.EditorTools
                 isPlaceholder = false
             });
 
-            // ВЕТКА «РОСТ» (линейные цепочки в зелёном регионе по Figma 156:1143 + Этап 6.2):
+            // ВЕТКА «РОСТ» по Figma 156:1143 + Диздок3 (6.7):
+            // снизу-слева 2 уровня удобрений, по центру грядки, справа-сверху 2 узла Селекции, в соединении автополив.
             list.Add(new TreeNodeData
             {
                 id = "new_bed",
@@ -1059,7 +1089,7 @@ namespace GreenShop.EditorTools
                 cost = 20,
                 levelCosts = new List<int> { 20, 65, 180, 420, 950, 2100, 4500 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.340f, 0.870f),
+                mapPosition = new Vector2(0.315f, 0.810f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1071,7 +1101,7 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Лаванды и заказы покупателей.",
                 cost = 40,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.347f, 0.720f),
+                mapPosition = new Vector2(0.392f, 0.730f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1083,7 +1113,19 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Подсолнуха и заказы покупателей.",
                 cost = 180,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.310f, 0.565f),
+                mapPosition = new Vector2(0.355f, 0.560f),
+                prerequisiteIds = new List<string> { "seed_lavender" },
+                isPlaceholder = false
+            });
+
+            list.Add(new TreeNodeData
+            {
+                id = "drip_irrigation",
+                title = "Капельный полив",
+                description = "Автополив: растения не встают на паузу при запросе воды.",
+                cost = 300,
+                branch = TreeBranch.Growth,
+                mapPosition = new Vector2(0.275f, 0.675f),
                 prerequisiteIds = new List<string> { "seed_lavender" },
                 isPlaceholder = false
             });
@@ -1091,11 +1133,17 @@ namespace GreenShop.EditorTools
             list.Add(new TreeNodeData
             {
                 id = "fertilizer_boost",
-                title = "Минеральный концентрат",
-                description = "Увеличивает срез времени от удобрения на +10% (итого 25%).",
+                title = "Улучшение удобрений",
+                description = "Повышает срез времени от удобрения.",
                 cost = 150,
+                levelCosts = new List<int> { 150, 600 },
+                levelDescriptions = new List<string>
+                {
+                    "Уровень 1 (Минеральный концентрат): срез времени удобрением до 25%.",
+                    "Уровень 2 (Стимулятор корней): срез времени удобрением до 35%."
+                },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.225f, 0.895f),
+                mapPosition = new Vector2(0.220f, 0.895f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1601,6 +1649,101 @@ namespace GreenShop.EditorTools
             }
 
             EditorUtility.SetDirty(btnTr.gameObject);
+        }
+
+        private static void BuildSeasonEndHUD(Transform canvasTransform, GameConfig gameConfig)
+        {
+            var oldBtn = canvasTransform.Find("Btn_FinishSeason");
+            if (oldBtn != null) Object.DestroyImmediate(oldBtn.gameObject);
+
+            var oldModal = canvasTransform.Find("SeasonEndModal");
+            if (oldModal != null) Object.DestroyImmediate(oldModal.gameObject);
+
+            var seasonUi = canvasTransform.GetComponent<SeasonEndUI>();
+            if (seasonUi == null)
+            {
+                seasonUi = canvasTransform.gameObject.AddComponent<SeasonEndUI>();
+            }
+
+            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png");
+            var btnGo = new GameObject("Btn_FinishSeason", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(canvasTransform, false);
+            var btnRt = btnGo.GetComponent<RectTransform>();
+            btnRt.anchorMin = new Vector2(1f, 1f);
+            btnRt.anchorMax = new Vector2(1f, 1f);
+            btnRt.pivot = new Vector2(1f, 1f);
+            btnRt.anchoredPosition = new Vector2(-24f, -20f);
+            btnRt.sizeDelta = new Vector2(228f, 46f);
+
+            var btnImg = btnGo.GetComponent<Image>();
+            if (panelSprite != null)
+            {
+                btnImg.sprite = panelSprite;
+                btnImg.type = Image.Type.Sliced;
+            }
+            btnImg.color = new Color(0.84f, 0.80f, 0.72f, 0.92f);
+
+            var btnOutline = btnGo.AddComponent<Outline>();
+            btnOutline.effectColor = new Color(0.42f, 0.28f, 0.16f, 1f);
+            btnOutline.effectDistance = new Vector2(2f, -2f);
+
+            var finishBtn = btnGo.GetComponent<Button>();
+            finishBtn.targetGraphic = btnImg;
+            finishBtn.interactable = false;
+
+            var btnTxtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            btnTxtGo.transform.SetParent(btnGo.transform, false);
+            var btnTxtRt = btnTxtGo.GetComponent<RectTransform>();
+            btnTxtRt.anchorMin = Vector2.zero;
+            btnTxtRt.anchorMax = Vector2.one;
+            btnTxtRt.offsetMin = Vector2.zero;
+            btnTxtRt.offsetMax = Vector2.zero;
+            var btnTmp = btnTxtGo.GetComponent<TextMeshProUGUI>();
+            btnTmp.text = "Завершить сезон";
+            btnTmp.fontSize = 18f;
+            btnTmp.fontStyle = FontStyles.Bold;
+            btnTmp.alignment = TextAlignmentOptions.Center;
+            btnTmp.color = new Color(0.45f, 0.42f, 0.36f, 1f);
+
+            // Модальное окно конца сезона (перекрывает весь экран)
+            var modalGo = new GameObject("SeasonEndModal", typeof(RectTransform), typeof(Image));
+            modalGo.transform.SetParent(canvasTransform, false);
+            var modalRt = modalGo.GetComponent<RectTransform>();
+            modalRt.anchorMin = Vector2.zero;
+            modalRt.anchorMax = Vector2.one;
+            modalRt.offsetMin = Vector2.zero;
+            modalRt.offsetMax = Vector2.zero;
+            var modalBackdrop = modalGo.GetComponent<Image>();
+            modalBackdrop.color = new Color(0.08f, 0.06f, 0.04f, 0.72f);
+
+            var cardGo = CreateCenteredUI("ModalCard", modalGo.transform, new Vector2(520f, 350f), Vector2.zero, new Color(0.97f, 0.94f, 0.87f, 1f), panelSprite);
+            if (panelSprite != null) cardGo.GetComponent<Image>().type = Image.Type.Sliced;
+            var cardOutline = cardGo.AddComponent<Outline>();
+            cardOutline.effectColor = new Color(0.42f, 0.28f, 0.16f, 1f);
+            cardOutline.effectDistance = new Vector2(3f, -3f);
+
+            var titleTmp = CreateCenteredText("Title", cardGo.transform, new Vector2(460f, 44f), new Vector2(0f, 118f), "Сезон завершён!", 32f, FontStyles.Bold, new Color(0.24f, 0.16f, 0.09f, 1f), TextAlignmentOptions.Center);
+
+            CreateCenteredText("Subtitle", cardGo.transform, new Vector2(460f, 30f), new Vector2(0f, 76f), "Поздравляем! Вы достигли цели сезона.", 18f, FontStyles.Normal, new Color(0.42f, 0.31f, 0.22f, 1f), TextAlignmentOptions.Center);
+
+            var statsCoinsTmp = CreateCenteredText("StatsCoins", cardGo.transform, new Vector2(440f, 36f), new Vector2(0f, 24f), "Накоплено монет: 3000", 22f, FontStyles.Bold, new Color(0.24f, 0.16f, 0.09f, 1f), TextAlignmentOptions.Center);
+
+            var statsSoldTmp = CreateCenteredText("StatsSold", cardGo.transform, new Vector2(440f, 34f), new Vector2(0f, -18f), "Продано цветов: 0", 20f, FontStyles.Normal, new Color(0.28f, 0.20f, 0.12f, 1f), TextAlignmentOptions.Center);
+
+            var contGo = CreateCenteredUI("Btn_Continue", cardGo.transform, new Vector2(205f, 52f), new Vector2(-115f, -104f), new Color(0.32f, 0.62f, 0.33f, 1f));
+            var contBtn = contGo.AddComponent<Button>();
+            contBtn.targetGraphic = contGo.GetComponent<Image>();
+            CreateCenteredText("Text", contGo.transform, new Vector2(195f, 40f), Vector2.zero, "Играть дальше", 19f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+
+            var restGo = CreateCenteredUI("Btn_Restart", cardGo.transform, new Vector2(205f, 52f), new Vector2(115f, -104f), new Color(0.75f, 0.34f, 0.27f, 1f));
+            var restBtn = restGo.AddComponent<Button>();
+            restBtn.targetGraphic = restGo.GetComponent<Image>();
+            CreateCenteredText("Text", restGo.transform, new Vector2(195f, 40f), Vector2.zero, "Начать заново", 19f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+
+            modalGo.SetActive(false);
+
+            seasonUi.SetupReferences(gameConfig, finishBtn, btnImg, btnTmp, modalGo, statsCoinsTmp, statsSoldTmp, contBtn, restBtn);
+            EditorUtility.SetDirty(seasonUi);
         }
 
         private static void DestroyIfExists(string name)

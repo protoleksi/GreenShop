@@ -156,7 +156,8 @@ namespace GreenShop
                     {
                         foreach (var parentId in data.prerequisiteIds)
                         {
-                            if (parentId == "root" || (mgr != null && (mgr.IsPurchased(parentId) || mgr.GetUpgradeLevel(parentId) > 0)))
+                            // Многоуровневые улучшения открывают дочерние узлы только после полной покупки всех уровней
+                            if (parentId == "root" || (mgr != null && mgr.IsPurchased(parentId)))
                             {
                                 hasPurchasedParent = true;
                                 break;

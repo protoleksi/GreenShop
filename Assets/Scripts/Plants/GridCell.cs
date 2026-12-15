@@ -99,13 +99,25 @@ namespace GreenShop
                 float speedMult = EffectiveGrowthSpeedMultiplier;
                 float baseGrowTime = Mathf.Max(0.1f, currentPlant.GrowTime);
 
-                // Запрос полива (поддерживает однократный и периодический полив, например каждые 15с у Подсолнуха)
+                // Запрос полива (при «Капельном поливе» рост не ставится на паузу — полив срабатывает автоматически)
                 if (currentPlant.NeedsWaterTime > 0f && elapsedGrowthTime >= nextWaterAt && nextWaterAt < baseGrowTime - 0.1f)
                 {
-                    state = PlantState.NeedsWater;
-                    UpdateVisuals();
-                    StateChanged?.Invoke(this);
-                    return;
+                    if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasAutoWatering())
+                    {
+                        wateringsCompleted++;
+                        hasBeenWatered = true;
+                        nextWaterAt = (currentPlant.RepeatWatering && currentPlant.NeedsWaterTime > 0f)
+                            ? (wateringsCompleted + 1) * currentPlant.NeedsWaterTime
+                            : float.MaxValue;
+                        PlantEvents.TriggerWatered(this, currentPlant);
+                    }
+                    else
+                    {
+                        state = PlantState.NeedsWater;
+                        UpdateVisuals();
+                        StateChanged?.Invoke(this);
+                        return;
+                    }
                 }
 
                 elapsedGrowthTime += Time.deltaTime * speedMult;
@@ -535,6 +547,78 @@ namespace GreenShop
                     cellPriceText.text = hasBonus ? $"<color=#4ade80>{calcPrice} м.</color>" : $"{calcPrice} м.";
                 }
             }
+        }
+
+        public GridCellSaveData CaptureSaveData()
+        {
+            float remaining = 0f;
+            if (isUnlocked && currentPlant != null && (state == PlantState.Growing || state == PlantState.NeedsWater))
+            {
+                remaining = Mathf.Max(0f, currentPlant.GrowTime - elapsedGrowthTime);
+            }
+
+            return new GridCellSaveData
+            {
+                x = gridX,
+                y = gridY,
+                isUnlocked = isUnlocked,
+                plantId = currentPlant != null ? currentPlant.Id : string.Empty,
+                state = (int)state,
+                remainingGrowthSeconds = remaining,
+                wateringsCompleted = wateringsCompleted,
+                fertilizeCount = fertilizeCount
+            };
+        }
+
+        public void ApplySaveData(GridCellSaveData data, PlantDatabase db)
+        {
+            if (data == null) return;
+
+            isUnlocked = data.isUnlocked;
+            wateringsCompleted = Mathf.Max(0, data.wateringsCompleted);
+            fertilizeCount = Mathf.Max(0, data.fertilizeCount);
+            hasBeenWatered = wateringsCompleted > 0;
+            synergyGrowthBonus = 0f;
+            synergySellPriceBonus = 0f;
+
+            PlantData plant = (!string.IsNullOrEmpty(data.plantId) && db != null) ? db.GetById(data.plantId) : null;
+            if (!isUnlocked || plant == null || data.state == (int)PlantState.Empty)
+            {
+                currentPlant = null;
+                state = PlantState.Empty;
+                growthProgress = 0f;
+                elapsedGrowthTime = 0f;
+                nextWaterAt = float.MaxValue;
+                UpdateVisuals();
+                return;
+            }
+
+            currentPlant = plant;
+            float baseGrowTime = Mathf.Max(0.1f, plant.GrowTime);
+            state = (PlantState)Mathf.Clamp(data.state, 0, 3);
+
+            if (state == PlantState.Ripe)
+            {
+                elapsedGrowthTime = baseGrowTime;
+                growthProgress = 1f;
+                nextWaterAt = float.MaxValue;
+            }
+            else
+            {
+                elapsedGrowthTime = Mathf.Clamp(baseGrowTime - Mathf.Max(0f, data.remainingGrowthSeconds), 0f, baseGrowTime);
+                growthProgress = Mathf.Clamp01(elapsedGrowthTime / baseGrowTime);
+                if (plant.NeedsWaterTime > 0f && (plant.RepeatWatering || wateringsCompleted == 0))
+                {
+                    float candidate = (wateringsCompleted + 1) * plant.NeedsWaterTime;
+                    nextWaterAt = candidate < baseGrowTime - 0.1f ? candidate : float.MaxValue;
+                }
+                else
+                {
+                    nextWaterAt = float.MaxValue;
+                }
+            }
+
+            UpdateVisuals();
         }
 
         public void OnPointerClick(PointerEventData eventData)
