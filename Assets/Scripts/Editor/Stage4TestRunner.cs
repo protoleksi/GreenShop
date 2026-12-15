@@ -225,7 +225,10 @@ namespace GreenShop.EditorTools
             int height = 1080;
             var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var prevRt = cam.targetTexture;
+            var prevRect = cam.rect;
 
+            cam.rect = new Rect(0f, 0f, 1f, 1f);
+            cam.orthographicSize = 5.4f;
             cam.targetTexture = rt;
             cam.Render();
 
@@ -235,6 +238,7 @@ namespace GreenShop.EditorTools
             tex.Apply();
 
             cam.targetTexture = prevRt;
+            cam.rect = prevRect;
             RenderTexture.active = null;
             RenderTexture.ReleaseTemporary(rt);
 

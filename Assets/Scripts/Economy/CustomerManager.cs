@@ -600,6 +600,19 @@ namespace GreenShop
             currentPatience = config != null ? config.PatienceDuration : 25f;
         }
 
+        public void ApplySaveData(SaveData data)
+        {
+            if (data == null) return;
+            InitializeOrders();
+            SetSaleDebuff(data.hasSaleDebuff);
+            totalServedCount = Mathf.Max(0, data.totalSoldFlowers);
+            if (UpgradeManager.Instance != null && UpgradeManager.Instance.IsPurchased("auto_seller"))
+            {
+                hasAutoSeller = true;
+            }
+            UpdateAutoSellerUI();
+        }
+
         public void SetupReferences(CustomerConfig cfg, Customer cust, OrderBubble bubble, CounterButtons buttons,
             Transform door, Transform counter, Transform exit, PlantDatabase db,
             GameObject debuffBadge = null, TMPro.TMP_Text debuffText = null,

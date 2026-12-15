@@ -373,6 +373,77 @@ namespace GreenShop
             }
         }
 
+        public List<UpgradeSaveData> CaptureSaveData()
+        {
+            var list = new List<UpgradeSaveData>(upgrades.Count);
+            foreach (var item in upgrades)
+            {
+                if (item == null) continue;
+                list.Add(new UpgradeSaveData
+                {
+                    id = item.id,
+                    currentLevel = item.currentLevel,
+                    isPurchased = item.isPurchased
+                });
+            }
+            return list;
+        }
+
+        public void ApplySaveData(List<UpgradeSaveData> savedUpgrades)
+        {
+            purchasedSet.Clear();
+            foreach (var item in upgrades)
+            {
+                if (item == null) continue;
+                item.currentLevel = 0;
+                item.isPurchased = false;
+            }
+
+            if (savedUpgrades != null)
+            {
+                foreach (var saved in savedUpgrades)
+                {
+                    if (saved == null || string.IsNullOrEmpty(saved.id)) continue;
+                    var item = GetUpgrade(saved.id);
+                    if (item == null) continue;
+
+                    item.currentLevel = Mathf.Clamp(saved.currentLevel, 0, item.MaxLevel);
+                    item.isPurchased = saved.isPurchased || item.currentLevel >= item.MaxLevel;
+                    if (item.isPurchased)
+                    {
+                        purchasedSet.Add(item.id);
+                    }
+
+                    // Восстанавливаем эффекты уровней (без повторной разблокировки грядок — клетки восстанавливаются через GreenhouseGrid)
+                    switch (item.id)
+                    {
+                        case "seed_lavender":
+                            if (item.currentLevel > 0) UnlockPlantInShopAndGreenhouse(1);
+                            break;
+                        case "seed_sunflower":
+                            if (item.currentLevel > 0) UnlockPlantInShopAndGreenhouse(2);
+                            break;
+                        case "fast_customers":
+                            if (item.currentLevel > 0) CustomerManager.Instance?.ApplyFastCustomersUpgrade(0.5f);
+                            break;
+                        case "extra_shelves":
+                            if (item.currentLevel > 0)
+                            {
+                                int cap = item.currentLevel <= 1 ? 9 : 12;
+                                ShopInventory.Instance?.SetMaxCapacity(cap);
+                            }
+                            break;
+                        case "auto_seller":
+                            if (item.currentLevel > 0) CustomerManager.Instance?.EnableAutoSeller();
+                            break;
+                    }
+                }
+            }
+
+            RefreshUI();
+            UpgradeMapView.Instance?.RefreshAllNodes();
+        }
+
         private void UpdateHint(string message)
         {
             if (statusHintLabel != null)

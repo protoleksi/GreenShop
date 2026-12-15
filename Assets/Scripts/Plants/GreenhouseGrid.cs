@@ -221,6 +221,50 @@ namespace GreenShop
             }
         }
 
+        public List<GridCellSaveData> CaptureSaveData()
+        {
+            var list = new List<GridCellSaveData>(allCellsList.Count);
+            foreach (var cell in allCellsList)
+            {
+                if (cell != null)
+                {
+                    list.Add(cell.CaptureSaveData());
+                }
+            }
+            return list;
+        }
+
+        public void ApplySaveData(List<GridCellSaveData> cellData, PlantDatabase db)
+        {
+            if (cells == null) InitializeGrid();
+
+            if (cellData == null || cellData.Count == 0)
+            {
+                Vector2Int start = config != null ? config.startingCellCoords : new Vector2Int(2, 2);
+                foreach (var c in allCellsList)
+                {
+                    if (c != null)
+                    {
+                        c.Initialize(c.X, c.Y, c.X == start.x && c.Y == start.y);
+                    }
+                }
+                RecalculateSynergies();
+                return;
+            }
+
+            foreach (var entry in cellData)
+            {
+                if (entry == null) continue;
+                var cell = GetCell(entry.x, entry.y);
+                if (cell != null)
+                {
+                    cell.ApplySaveData(entry, db);
+                }
+            }
+
+            RecalculateSynergies();
+        }
+
         private void OnCellPlanted(GridCell cell, PlantData plant)
         {
             if (cell == null || cellEffects.Count == 0) return;
