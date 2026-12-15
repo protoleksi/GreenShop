@@ -1,30 +1,22 @@
 using System;
-using System.IO;
-using System.Text;
 using UnityEngine;
 
 namespace GreenShop
 {
     /// <summary>
-    /// Базовая система сохранений.
-    /// Основное хранилище — JSON-файл в Application.persistentDataPath.
-    /// PlayerPrefs используется как резервная копия, если файл недоступен или повреждён.
+    /// Система сохранений GreenShop (WebGL-совместимая).
+    /// Хранилище: исключительно PlayerPrefs (одна JSON-строка под ключом greenshop_save).
     /// </summary>
     public static class SaveSystem
     {
-        public const string FileName = "save.json";
-        public const string PlayerPrefsKey = "greenshop.save.v1";
+        public const string PlayerPrefsKey = "greenshop_save";
 
-        public static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
-        public static string BackupPath => SavePath + ".bak";
-
-        /// <summary>Есть ли хоть какое-то сохранение (файл, бэкап или PlayerPrefs).</summary>
+        /// <summary>Есть ли сохранённая строка в PlayerPrefs.</summary>
         public static bool HasSave =>
-            File.Exists(SavePath) ||
-            File.Exists(BackupPath) ||
-            PlayerPrefs.HasKey(PlayerPrefsKey);
+            PlayerPrefs.HasKey(PlayerPrefsKey) &&
+            !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(PlayerPrefsKey, string.Empty));
 
-        /// <summary>Записать данные в JSON-файл и продублировать их в PlayerPrefs.</summary>
+        /// <summary>Записать данные в PlayerPrefs в формате JSON.</summary>
         public static void Save(SaveData data)
         {
             if (data == null)
@@ -37,90 +29,54 @@ namespace GreenShop
 
             try
             {
-                string json = JsonUtility.ToJson(data, true);
-                string tempPath = SavePath + ".tmp";
-
-                File.WriteAllText(tempPath, json, new UTF8Encoding(false));
-
-                if (File.Exists(SavePath))
-                {
-                    File.Copy(SavePath, BackupPath, true);
-                }
-
-                File.Copy(tempPath, SavePath, true);
-                File.Delete(tempPath);
-
-                // Резервная копия на случай проблем с файловой системой.
+                string json = JsonUtility.ToJson(data, false);
                 PlayerPrefs.SetString(PlayerPrefsKey, json);
                 PlayerPrefs.Save();
             }
             catch (Exception exception)
             {
-                Debug.LogError($"[SaveSystem] Не удалось сохранить игру: {exception.Message}");
+                Debug.LogWarning($"[SaveSystem] Не удалось сохранить игру в PlayerPrefs: {exception.Message}");
             }
         }
 
-        /// <summary>Загрузить сохранение. Если его нет — вернуть новую структуру.</summary>
+        /// <summary>Загрузить сохранение из PlayerPrefs. При ошибке или отсутствии возвращает чистое состояние.</summary>
         public static SaveData Load()
         {
-            SaveData data = ReadJsonFile(SavePath) ?? ReadJsonFile(BackupPath);
-
-            if (data == null && PlayerPrefs.HasKey(PlayerPrefsKey))
-            {
-                data = ReadJsonString(PlayerPrefs.GetString(PlayerPrefsKey, string.Empty));
-                if (data != null)
-                {
-                    Debug.LogWarning("[SaveSystem] Загружено из резервной копии PlayerPrefs.");
-                }
-            }
-
-            if (data == null)
+            if (!PlayerPrefs.HasKey(PlayerPrefsKey))
             {
                 return new SaveData();
             }
 
-            return Migrate(data);
+            try
+            {
+                string json = PlayerPrefs.GetString(PlayerPrefsKey, string.Empty);
+                SaveData data = ReadJsonString(json);
+                if (data == null)
+                {
+                    Debug.LogWarning("[SaveSystem] Повреждённое или пустое сохранение — запуск с чистого состояния.");
+                    return new SaveData();
+                }
+
+                return Migrate(data);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[SaveSystem] Ошибка загрузки сохранения ({exception.Message}) — запуск с чистого состояния.");
+                return new SaveData();
+            }
         }
 
-        /// <summary>Удалить файл, бэкап и запись в PlayerPrefs.</summary>
+        /// <summary>Удалить сохранение из PlayerPrefs.</summary>
         public static void DeleteSave()
         {
             try
             {
-                if (File.Exists(SavePath))
-                {
-                    File.Delete(SavePath);
-                }
-
-                if (File.Exists(BackupPath))
-                {
-                    File.Delete(BackupPath);
-                }
+                PlayerPrefs.DeleteKey(PlayerPrefsKey);
+                PlayerPrefs.Save();
             }
             catch (Exception exception)
             {
-                Debug.LogError($"[SaveSystem] Не удалось удалить файл сохранения: {exception.Message}");
-            }
-
-            PlayerPrefs.DeleteKey(PlayerPrefsKey);
-            PlayerPrefs.Save();
-        }
-
-        private static SaveData ReadJsonFile(string path)
-        {
-            try
-            {
-                if (!File.Exists(path))
-                {
-                    return null;
-                }
-
-                return ReadJsonString(File.ReadAllText(path, Encoding.UTF8));
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"[SaveSystem] Не удалось прочитать {path}: {exception.Message}");
-                return null;
+                Debug.LogWarning($"[SaveSystem] Не удалось удалить сохранение: {exception.Message}");
             }
         }
 
@@ -133,7 +89,13 @@ namespace GreenShop
 
             try
             {
-                return JsonUtility.FromJson<SaveData>(json);
+                SaveData parsed = JsonUtility.FromJson<SaveData>(json);
+                if (parsed == null || parsed.version <= 0 || parsed.version > SaveData.CurrentVersion)
+                {
+                    Debug.LogWarning($"[SaveSystem] Неизвестная версия сохранения: {(parsed != null ? parsed.version.ToString() : "null")}");
+                    return null;
+                }
+                return parsed;
             }
             catch (Exception exception)
             {
@@ -145,19 +107,23 @@ namespace GreenShop
         /// <summary>Привести старые сохранения к актуальной версии.</summary>
         private static SaveData Migrate(SaveData data)
         {
-            if (data.plants == null)
-            {
-                data.plants = new System.Collections.Generic.List<PlantSaveData>();
-            }
+            if (data.upgrades == null) data.upgrades = new System.Collections.Generic.List<UpgradeSaveData>();
+            if (data.cells == null) data.cells = new System.Collections.Generic.List<GridCellSaveData>();
+            if (data.shopInventory == null) data.shopInventory = new System.Collections.Generic.List<ShopFlowerItem>();
+            if (data.plants == null) data.plants = new System.Collections.Generic.List<PlantSaveData>();
+            if (data.unlockedZones == null) data.unlockedZones = new System.Collections.Generic.List<string>();
 
-            if (data.unlockedZones == null)
+            if (double.IsNaN(data.coins) || double.IsInfinity(data.coins) || data.coins < 0.0)
             {
-                data.unlockedZones = new System.Collections.Generic.List<string>();
+                data.coins = 15.0;
+            }
+            if (data.totalSoldFlowers < 0)
+            {
+                data.totalSoldFlowers = 0;
             }
 
             if (data.version < SaveData.CurrentVersion)
             {
-                // Здесь будут миграции при появлении новых версий формата.
                 data.version = SaveData.CurrentVersion;
             }
 

@@ -136,10 +136,10 @@ namespace GreenShop.EditorTools
             return btn;
         }
 
-        [MenuItem("Tools/GreenShop/Сохранение/Показать путь сохранения")]
+        [MenuItem("Tools/GreenShop/Сохранение/Показать ключ сохранения")]
         public static void LogSavePath()
         {
-            Debug.Log($"[GreenShop] Сохранение: {SaveSystem.SavePath}\nРезервная копия: {SaveSystem.BackupPath}");
+            Debug.Log($"[GreenShop] Сохранение (PlayerPrefs): ключ '{SaveSystem.PlayerPrefsKey}', есть сохранение: {SaveSystem.HasSave}");
         }
 
         [MenuItem("Tools/GreenShop/Сохранение/Открыть папку сохранений")]

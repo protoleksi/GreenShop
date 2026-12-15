@@ -27,6 +27,12 @@ namespace GreenShop
         /// <summary>Пассивный доход в секунду.</summary>
         public double IncomePerSecond { get; private set; }
 
+        /// <summary>Всего продано цветов за сессию/сохранение.</summary>
+        public int TotalSoldFlowers { get; private set; }
+
+        /// <summary>Загруженное сохранение, ожидающее применения к объектам сцены.</summary>
+        public SaveData PendingSaveData { get; private set; }
+
         /// <summary>Всего кликов за игру.</summary>
         public long TotalClicks { get; private set; }
 
@@ -40,6 +46,7 @@ namespace GreenShop
         public List<string> UnlockedZones { get; } = new List<string>();
 
         public event Action<double> CoinsChanged;
+        public event Action<int> TotalSoldChanged;
         public event Action<double> IncomeChanged;
         public event Action<long> ClickCountChanged;
 
@@ -119,6 +126,19 @@ namespace GreenShop
             SetIncome(IncomePerSecond + delta);
         }
 
+        /// <summary>Учесть продажу цветка.</summary>
+        public void RecordFlowerSold(int count = 1)
+        {
+            if (count <= 0) return;
+            TotalSoldFlowers += count;
+            TotalSoldChanged?.Invoke(TotalSoldFlowers);
+        }
+
+        public void ClearPendingSaveData()
+        {
+            PendingSaveData = null;
+        }
+
         /// <summary>Учесть один клик по кликеру.</summary>
         public void RegisterClick()
         {
@@ -137,16 +157,21 @@ namespace GreenShop
             UnlockedZones.Add(zoneName);
         }
 
-        /// <summary>Собрать данные для записи в файл.</summary>
+        /// <summary>Собрать данные для записи в сохранение.</summary>
         public SaveData CaptureSaveData()
         {
             var data = new SaveData
             {
                 version = SaveData.CurrentVersion,
                 coins = Coins,
+                totalSoldFlowers = TotalSoldFlowers,
+                hasSaleDebuff = CustomerManager.Instance != null && CustomerManager.Instance.HasSaleDebuff,
                 incomePerSecond = IncomePerSecond,
                 totalClicks = TotalClicks,
                 totalPlayTimeSeconds = TotalPlayTimeSeconds,
+                upgrades = UpgradeManager.Instance != null ? UpgradeManager.Instance.CaptureSaveData() : new List<UpgradeSaveData>(),
+                cells = GreenhouseGrid.Instance != null ? GreenhouseGrid.Instance.CaptureSaveData() : new List<GridCellSaveData>(),
+                shopInventory = ShopInventory.Instance != null ? ShopInventory.Instance.CaptureSaveData() : new List<ShopFlowerItem>(),
                 plants = new List<PlantSaveData>(PlantStates),
                 unlockedZones = new List<string>(UnlockedZones)
             };
@@ -159,11 +184,14 @@ namespace GreenShop
         {
             if (data == null)
             {
+                PendingSaveData = null;
                 ResetToDefaults();
                 return;
             }
 
+            PendingSaveData = data;
             Coins = Math.Max(0.0, data.coins);
+            TotalSoldFlowers = Math.Max(0, data.totalSoldFlowers);
             IncomePerSecond = Math.Max(0.0, data.incomePerSecond);
             TotalClicks = Math.Max(0L, data.totalClicks);
             TotalPlayTimeSeconds = Math.Max(0.0, data.totalPlayTimeSeconds);
@@ -181,6 +209,7 @@ namespace GreenShop
             }
 
             CoinsChanged?.Invoke(Coins);
+            TotalSoldChanged?.Invoke(TotalSoldFlowers);
             IncomeChanged?.Invoke(IncomePerSecond);
             ClickCountChanged?.Invoke(TotalClicks);
         }
@@ -188,8 +217,10 @@ namespace GreenShop
         /// <summary>Сбросить прогресс в памяти (сам файл сохранения не удаляется).</summary>
         public void ResetProgress()
         {
+            PendingSaveData = null;
             ResetToDefaults();
             CoinsChanged?.Invoke(Coins);
+            TotalSoldChanged?.Invoke(TotalSoldFlowers);
             IncomeChanged?.Invoke(IncomePerSecond);
             ClickCountChanged?.Invoke(TotalClicks);
         }
@@ -197,6 +228,7 @@ namespace GreenShop
         private void ResetToDefaults()
         {
             Coins = Math.Max(0.0, startingCoins);
+            TotalSoldFlowers = 0;
             IncomePerSecond = Math.Max(0.0, startingIncomePerSecond);
             TotalClicks = 0;
             TotalPlayTimeSeconds = 0.0;
