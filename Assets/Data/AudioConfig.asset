@@ -15,6 +15,7 @@ MonoBehaviour:
   bgmMain: {fileID: 8300000, guid: 113fc905df5391e4b9907e78c28eb6c7, type: 3}
   bgmVolume: 0.3
   sfxVolume: 0.85
+  buttonVolumeScale: 0.72
   pitchMin: 0.96
   pitchMax: 1.04
   bigSaleThreshold: 30

@@ -110,7 +110,10 @@
 - [x] **Ползунок регулировки громкости (`AudioManager`, `CoreSceneBuilder`)**:
   - Добавлен компактный `VolumeSlider` (`0..1`) в бежево-коричневой стилистике HUD непосредственно слева от `Btn_MuteAudio`.
   - Итоговая громкость: `bgmSource.volume = AudioConfig.BgmVolume * masterVolume`, `sfxSource` использует `AudioConfig.SfxVolume * masterVolume` (`0` при `isMuted`).
+  - Громкость клика кнопок (`sfx_button`, переходы между зонами, касса, модалка) снижена на ~28% (`buttonVolumeScale = 0.72f` в `AudioConfig`).
   - Реализована двусторонняя синхронизация `VolumeSlider` и `Btn_MuteAudio`: `0` -> Mute, движение `> 0` -> авто-снятие Mute, клик по `Mute` при выключенном звуке -> восстановление последней ненулевой громкости (или `0.5f`); значение сохраняется в `PlayerPrefs` (`greenshop_volume`).
+- [x] **Исправление иконки `?` в пузыре заказа (`icon_question.png`, `OrderBubble`)**:
+  - Заменена битая текстура `Assets/Art/UI/icon_question.png` на чёткий сглаженный спрайт `?` (`128×128`) с сохранением пропорций (`preserveAspect = true`).
 - [x] **Проверка и коммит**: Пройдены автотесты `Stage77TestRunner` (сценарии с `3` и `0` монетами, защита от абуза, `seedDebt` в `PlayerPrefs`, синхронизация ползунка и Mute) + полная регрессия (Этапы 4–7.6), получены скриншоты HUD, обновлены `PLAN.md` и `AGENTS.md`, выполнен локальный коммит без `git push`.
 
 ---
