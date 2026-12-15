@@ -198,10 +198,11 @@ namespace GreenShop
 
         public void PlayButtonClick()
         {
-            PlaySfx(config != null ? config.SfxButton : null, false);
+            float scale = config != null ? config.ButtonVolumeScale : 0.72f;
+            PlaySfx(config != null ? config.SfxButton : null, false, scale);
         }
 
-        public void PlaySfx(AudioClip clip, bool randomizePitch = true)
+        public void PlaySfx(AudioClip clip, bool randomizePitch = true, float volumeScale = 1f)
         {
             if (clip == null) return;
 
@@ -216,7 +217,7 @@ namespace GreenShop
             }
 
             sfxSource.pitch = pitch;
-            float vol = (config != null ? config.SfxVolume : 0.85f) * masterVolume;
+            float vol = (config != null ? config.SfxVolume : 0.85f) * masterVolume * Mathf.Clamp01(volumeScale);
             sfxSource.PlayOneShot(clip, vol);
         }
 

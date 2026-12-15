@@ -65,6 +65,7 @@ namespace GreenShop
                     {
                         plantIcon.gameObject.SetActive(true);
                         plantIcon.sprite = anyFlowerSprite;
+                        plantIcon.preserveAspect = true;
                         plantIcon.color = anyFlowerColor;
                     }
                     if (questionFallbackText != null)

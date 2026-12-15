@@ -14,6 +14,7 @@ namespace GreenShop
 
         [Header("Громкость и вариация SFX")]
         [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.85f;
+        [SerializeField, Range(0f, 1f)] private float buttonVolumeScale = 0.72f;
         [SerializeField, Range(0.8f, 1f)] private float pitchMin = 0.96f;
         [SerializeField, Range(1f, 1.2f)] private float pitchMax = 1.04f;
         [SerializeField, Min(1)] private int bigSaleThreshold = 30;
@@ -33,6 +34,7 @@ namespace GreenShop
         public AudioClip BgmMain => bgmMain;
         public float BgmVolume => bgmVolume;
         public float SfxVolume => sfxVolume;
+        public float ButtonVolumeScale => buttonVolumeScale;
         public float PitchMin => pitchMin;
         public float PitchMax => pitchMax;
         public int BigSaleThreshold => bigSaleThreshold;

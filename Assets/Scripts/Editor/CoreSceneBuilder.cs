@@ -1783,6 +1783,7 @@ namespace GreenShop.EditorTools
             so.FindProperty("bgmMain").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm_main.mp3");
             so.FindProperty("bgmVolume").floatValue = 0.30f;
             so.FindProperty("sfxVolume").floatValue = 0.85f;
+            so.FindProperty("buttonVolumeScale").floatValue = 0.72f;
             so.FindProperty("pitchMin").floatValue = 0.96f;
             so.FindProperty("pitchMax").floatValue = 1.04f;
             so.FindProperty("bigSaleThreshold").intValue = 30;
