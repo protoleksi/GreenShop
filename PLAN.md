@@ -84,7 +84,23 @@
   - Устранена паразитная жёлтая тонировка горшка Герберы в `ShelfSlots` и унифицирован выбор спрайта в `OrderBubble` и `ShelfSlots` (`Color.white` и единый спрайт `GrownSprite ?? Icon`).
 - [x] **Проверка и коммит**: Пройдены автотесты `Stage75TestRunner` + полная регрессия (Этапы 4–7), актуализированы `PLAN.md` и `AGENTS.md`, выполнен локальный коммит без `git push`.
 ---
-
+## Этап 7.6: Аудиосистема (BGM + SFX) и выравнивание ветки «РОСТ»
+- [x] **Подготовка и нарезка аудио (`Assets/Audio/`)**:
+  - Исходники переименованы в чистые латинские имена без пробелов/кириллицы; лишние исходники и тяжёлый `.wav` (6.4 МБ) удалены из проекта.
+  - Нарезаны и нормализованы короткие сэмплы: `sfx_pick_pack.wav` (из «Звук взятия упаковки»), `sfx_harvest.wav` и `sfx_fertilize.wav` (из «Сбор и удобрение»), а также перекодирован `sfx_pick_watering_can.wav` в совместимый формат `44.1 kHz 16-bit PCM` (без ошибок `FSBTool`). Остальные клипы: `bgm_main.mp3`, `sfx_plant.ogg`, `sfx_water.ogg`, `sfx_coins_small.ogg`, `sfx_coins_big.ogg`, `sfx_upgrade.ogg`, `sfx_button.ogg`.
+- [x] **Реализация `AudioManager` (WebGL-safe) и `AudioConfig.asset`**:
+  - Созданы `AudioConfig` (ScriptableObject со ссылками на все 11 клипов, громкостями, разбросом `pitch` `0.96–1.04` и порогом крупной продажи `30`) и синглтон `AudioManager` с двумя `AudioSource` (`bgmSource` + `sfxSource`).
+  - Реализован автозапуск `BGM` при первом клике/нажатии игрока (для политики автоплея браузеров в WebGL).
+  - Добавлена кнопка `Btn_MuteAudio` («Звук: Вкл» / «Звук: Выкл») в правый верхний HUD с сохранением состояния в `PlayerPrefs` (`greenshop_muted`).
+- [x] **Привязка всех звуков к игровым событиям**:
+  - `PlantEvents.Planted` -> `sfx_plant`; `PlantEvents.Watered` -> `sfx_water`; `PlantEvents.Fertilized` -> `sfx_fertilize`; `PlantEvents.Harvested` -> `sfx_harvest`.
+  - `InteractionController.HandItemChanged` -> `sfx_pick_watering_can` (лейка) и `sfx_pick_pack` (семена/удобрения).
+  - `PlantEvents.Sold` -> `sfx_coins_small` (`< 30` монет) / `sfx_coins_big` (`>= 30` монет).
+  - `UpgradeManager.AnyUpgradePurchased` -> `sfx_upgrade`; клики UI (навигация, «Продать»/«Отказать», модалка финала) -> `sfx_button`.
+- [x] **Сдвиг ветки «РОСТ» влево (`CoreSceneBuilder`, `UpgradeMapView`)**:
+  - Координаты узлов ветки **РОСТ** смещены левее в центр зелёной трапеции с отступом `>= 230 px` от диагональной границы **УЮТ**; линии связей не пересекаются, `UpgradeTooltip` у левого узла не обрезается у края `1920×1080`.
+- [x] **Проверка и коммит**: Пройдены автотесты `Stage76TestRunner` + полная регрессия (Этапы 4–7.5), получен контрольный скриншот Дерева улучшений, обновлены `PLAN.md` и `AGENTS.md`, выполнен локальный коммит без `git push`.
+---
 ## Этап 8: WebGL-билд, тест в браузере и подготовка к itch.io (Следующий шаг)
 - [ ] Настроить `PlayerSettings` под WebGL (разрешение 1920×1080 / Responsive, компрессия Gzip/Brotli или Decompression Fallback, шаблон).
 - [ ] Собрать WebGL-билд через скрипт/меню и проверить отсутствие ошибок сборки и консольных ошибок в браузере.

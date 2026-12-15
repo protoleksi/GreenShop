@@ -77,6 +77,15 @@ namespace GreenShop.EditorTools
             saveMgr.SetupReferences(plantDb, gameConfig);
             EditorUtility.SetDirty(saveMgr);
 
+            var audioConfig = CreateOrUpdateAudioConfig();
+            var audioMgr = Object.FindAnyObjectByType<AudioManager>();
+            if (audioMgr == null)
+            {
+                var host = gm != null ? gm.gameObject : new GameObject("AudioManager");
+                audioMgr = host.AddComponent<AudioManager>();
+            }
+            EditorUtility.SetDirty(audioMgr);
+
             // Загружаем или обновляем GreenhouseConfig под сетку 5x5 из Figma (2054:9334)
             var config = AssetDatabase.LoadAssetAtPath<GreenhouseConfig>(ConfigPath);
             if (config == null)
@@ -205,6 +214,7 @@ namespace GreenShop.EditorTools
             if (screenCanvasGo != null)
             {
                 BuildSeasonEndHUD(screenCanvasGo.transform, gameConfig);
+                BuildMuteAudioHUD(screenCanvasGo.transform, audioMgr, audioConfig);
             }
 
             // Сбрасываем viewport на полный 16:9 (чтобы batchmode 4:3 не сохранял letterbox в сцену)
@@ -1104,8 +1114,7 @@ namespace GreenShop.EditorTools
                 isPlaceholder = false
             });
 
-            // ВЕТКА «РОСТ» по Figma 156:1143 + Диздок3 (без Капельного полива — Этап 7.5):
-            // снизу-слева 2 уровня удобрений, по центру грядки, справа-сверху 2 узла Селекции.
+            // ВЕТКА «РОСТ» (выровнена по центру зелёной трапеции с отступом >= 160 px от границы с УЮТ — Этап 7.6):
             list.Add(new TreeNodeData
             {
                 id = "new_bed",
@@ -1114,7 +1123,7 @@ namespace GreenShop.EditorTools
                 cost = 20,
                 levelCosts = new List<int> { 20, 65, 180, 420, 950, 2100, 4500 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.315f, 0.810f),
+                mapPosition = new Vector2(0.215f, 0.760f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1126,7 +1135,7 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Лаванды и заказы покупателей.",
                 cost = 40,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.392f, 0.730f),
+                mapPosition = new Vector2(0.285f, 0.700f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1138,7 +1147,7 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Подсолнуха и заказы покупателей.",
                 cost = 180,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.355f, 0.560f),
+                mapPosition = new Vector2(0.215f, 0.540f),
                 prerequisiteIds = new List<string> { "seed_lavender" },
                 isPlaceholder = false
             });
@@ -1156,7 +1165,7 @@ namespace GreenShop.EditorTools
                     "Уровень 2 (Стимулятор корней): срез времени удобрением до 35%."
                 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.220f, 0.895f),
+                mapPosition = new Vector2(0.145f, 0.880f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1757,6 +1766,90 @@ namespace GreenShop.EditorTools
 
             seasonUi.SetupReferences(gameConfig, finishBtn, btnImg, btnTmp, modalGo, statsCoinsTmp, statsSoldTmp, contBtn, restBtn);
             EditorUtility.SetDirty(seasonUi);
+        }
+
+        private static AudioConfig CreateOrUpdateAudioConfig()
+        {
+            const string AudioConfigPath = "Assets/Data/AudioConfig.asset";
+            var cfg = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
+            if (cfg == null)
+            {
+                cfg = ScriptableObject.CreateInstance<AudioConfig>();
+                AssetDatabase.CreateAsset(cfg, AudioConfigPath);
+            }
+
+            var so = new SerializedObject(cfg);
+            so.FindProperty("bgmMain").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm_main.mp3");
+            so.FindProperty("bgmVolume").floatValue = 0.30f;
+            so.FindProperty("sfxVolume").floatValue = 0.85f;
+            so.FindProperty("pitchMin").floatValue = 0.96f;
+            so.FindProperty("pitchMax").floatValue = 1.04f;
+            so.FindProperty("bigSaleThreshold").intValue = 30;
+            so.FindProperty("sfxPlant").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_plant.ogg");
+            so.FindProperty("sfxWater").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_water.ogg");
+            so.FindProperty("sfxFertilize").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_fertilize.wav");
+            so.FindProperty("sfxHarvest").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_harvest.wav");
+            so.FindProperty("sfxPickWateringCan").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_pick_watering_can.wav");
+            so.FindProperty("sfxPickPack").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_pick_pack.wav");
+            so.FindProperty("sfxCoinsSmall").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_coins_small.ogg");
+            so.FindProperty("sfxCoinsBig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_coins_big.ogg");
+            so.FindProperty("sfxUpgrade").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_upgrade.ogg");
+            so.FindProperty("sfxButton").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_button.ogg");
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(cfg);
+            AssetDatabase.SaveAssets();
+            return cfg;
+        }
+
+        private static void BuildMuteAudioHUD(Transform canvasTransform, AudioManager audioMgr, AudioConfig audioConfig)
+        {
+            var oldMute = canvasTransform.Find("Btn_MuteAudio");
+            if (oldMute != null) Object.DestroyImmediate(oldMute.gameObject);
+
+            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png");
+            var btnGo = new GameObject("Btn_MuteAudio", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(canvasTransform, false);
+            var btnRt = btnGo.GetComponent<RectTransform>();
+            btnRt.anchorMin = new Vector2(1f, 1f);
+            btnRt.anchorMax = new Vector2(1f, 1f);
+            btnRt.pivot = new Vector2(1f, 1f);
+            btnRt.anchoredPosition = new Vector2(-264f, -20f);
+            btnRt.sizeDelta = new Vector2(124f, 46f);
+
+            var btnImg = btnGo.GetComponent<Image>();
+            if (panelSprite != null)
+            {
+                btnImg.sprite = panelSprite;
+                btnImg.type = Image.Type.Sliced;
+            }
+            btnImg.color = new Color(0.95f, 0.90f, 0.78f, 0.96f);
+
+            var outline = btnGo.AddComponent<Outline>();
+            outline.effectColor = new Color(0.42f, 0.28f, 0.16f, 1f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            var muteBtn = btnGo.GetComponent<Button>();
+            muteBtn.targetGraphic = btnImg;
+
+            var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            lblGo.transform.SetParent(btnGo.transform, false);
+            var lblRt = lblGo.GetComponent<RectTransform>();
+            lblRt.anchorMin = Vector2.zero;
+            lblRt.anchorMax = Vector2.one;
+            lblRt.offsetMin = Vector2.zero;
+            lblRt.offsetMax = Vector2.zero;
+            var lblTmp = lblGo.GetComponent<TextMeshProUGUI>();
+            lblTmp.text = "Звук: Вкл";
+            lblTmp.fontSize = 17f;
+            lblTmp.fontStyle = FontStyles.Bold;
+            lblTmp.alignment = TextAlignmentOptions.Center;
+            lblTmp.color = new Color(0.24f, 0.16f, 0.09f, 1f);
+
+            if (audioMgr != null)
+            {
+                audioMgr.SetupReferences(audioConfig, muteBtn, btnImg, lblTmp);
+                EditorUtility.SetDirty(audioMgr);
+            }
         }
 
         private static void DestroyIfExists(string name)

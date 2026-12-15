@@ -119,6 +119,7 @@ namespace GreenShop
             if (isBusy) return;
             isBusy = true;
             SetInteractable(false);
+            AudioManager.Instance?.PlayButtonClick();
             SellClicked?.Invoke();
         }
 
@@ -127,6 +128,7 @@ namespace GreenShop
             if (isBusy) return;
             isBusy = true;
             SetInteractable(false);
+            AudioManager.Instance?.PlayButtonClick();
             RefuseClicked?.Invoke();
         }
 
