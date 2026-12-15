@@ -89,7 +89,7 @@ namespace GreenShop.EditorTools
             Assert(inDevLabel != null && inDevLabel.text == "В разработке", "Заглушка «В разработке» в зоне УЮТ на месте");
             Assert(inDevLabel.GetComponent<Button>() == null, "Заглушка «В разработке» неинтерактивна");
 
-            string[] expectedIds = { "new_bed", "seed_lavender", "seed_sunflower", "fertilizer_boost", "fast_customers", "craft_packaging", "extra_shelves", "auto_seller" };
+            string[] expectedIds = { "new_bed", "seed_lavender", "seed_sunflower", "drip_irrigation", "fertilizer_boost", "fast_customers", "craft_packaging", "extra_shelves", "auto_seller" };
             foreach (var id in expectedIds)
             {
                 var nodeGo = mapViewport.Find($"MapContent/NodesContainer/Node_{id}");
@@ -155,19 +155,40 @@ namespace GreenShop.EditorTools
             testCell.Water();
             Assert(testCell.State == PlantState.Growing, "После 2-го полива Подсолнух продолжает рост до 45с");
 
-            // 4. Проверка Минерального концентрата (150 -> срез удобрения 25%)
-            Assert(upgradeManager.GetUpgrade("fertilizer_boost").cost == 150, "Цена Минерального концентрата = 150");
+            // 4. Проверка 2-уровневого улучшения удобрений (150 -> 25%, 600 -> 35%) + Капельный полив (300)
+            var fertItem = upgradeManager.GetUpgrade("fertilizer_boost");
+            Assert(fertItem != null && fertItem.MaxLevel == 2, "Улучшение удобрений имеет 2 уровня");
+            Assert(fertItem.GetCurrentCost() == 150, "Цена ур.1 удобрений (Минеральный концентрат) = 150");
             Assert(Mathf.Approximately(upgradeManager.GetFertilizerCutBonus(), 0f), "До покупки бонус среза удобрения = 0%");
-            Assert(upgradeManager.TryBuyUpgrade("fertilizer_boost"), "Минеральный концентрат куплен");
-            Assert(Mathf.Approximately(upgradeManager.GetFertilizerCutBonus(), 0.10f), "После покупки бонус среза = +10% (итого 25%)");
+            Assert(upgradeManager.TryBuyUpgrade("fertilizer_boost"), "Улучшение удобрений ур.1 куплено");
+            Assert(Mathf.Approximately(upgradeManager.GetFertilizerCutBonus(), 0.10f), "После ур.1 бонус среза = +10% (итого 25%)");
 
-            // Протестируем реальный срез 25% через Apply(Fertilizer) на пустой/растущей клетке
+            // Протестируем реальный срез 25% через Apply(Fertilizer)
             var gerbera = plantDb.Plants[0]; // growTime 5s
             var fertCell = grid.GetCell(3, 2);
             fertCell.Plant(gerbera);
             fertCell.Apply(ItemInHand.CreateFertilizer());
             float afterCutElapsed = (float)elapsedField.GetValue(fertCell);
-            Assert(Mathf.Approximately(afterCutElapsed, 5f * 0.25f), $"Удобрение срезало ровно 25% времени (ожидалось 1.25с, факт: {afterCutElapsed})");
+            Assert(Mathf.Approximately(afterCutElapsed, 5f * 0.25f), $"Удобрение ур.1 срезало 25% времени (ожидалось 1.25с, факт: {afterCutElapsed})");
+
+            // Уровень 2: Стимулятор корней (600 -> срез 35%)
+            Assert(fertItem.GetCurrentCost() == 600, "Цена ур.2 удобрений (Стимулятор корней) = 600");
+            Assert(upgradeManager.TryBuyUpgrade("fertilizer_boost"), "Улучшение удобрений ур.2 куплено");
+            Assert(Mathf.Approximately(upgradeManager.GetFertilizerCutBonus(), 0.20f), "После ур.2 бонус среза = +20% (итого 35%)");
+            var fertCell2 = grid.GetCell(3, 3);
+            fertCell2.Plant(gerbera);
+            fertCell2.Apply(ItemInHand.CreateFertilizer());
+            float afterCutElapsed2 = (float)elapsedField.GetValue(fertCell2);
+            Assert(Mathf.Approximately(afterCutElapsed2, 5f * 0.35f), $"Удобрение ур.2 срезало 35% времени (ожидалось 1.75с, факт: {afterCutElapsed2})");
+
+            // Капельный полив (300 -> при запросе воды не встаёт на паузу, полив автоматически)
+            Assert(upgradeManager.GetUpgrade("drip_irrigation").cost == 300, "Цена Капельного полива = 300");
+            Assert(upgradeManager.TryBuyUpgrade("drip_irrigation"), "Капельный полив куплен");
+            var autoWaterCell = grid.GetCell(2, 3);
+            autoWaterCell.Plant(sunflower);
+            elapsedField.SetValue(autoWaterCell, 15.1f);
+            autoWaterCell.SendMessage("Update");
+            Assert(autoWaterCell.State == PlantState.Growing, "При Капельном поливе Подсолнух НЕ встаёт на паузу (остаётся Growing)");
 
             // 5. Проверка ветки ТОРГОВЛЯ
             // 5.1 Приток покупателей (60)
@@ -182,19 +203,23 @@ namespace GreenShop.EditorTools
             Assert(Mathf.Approximately(upgradeManager.GetSellPriceMultiplier(), 1.10f), "Множитель цены продажи = 1.10 (+10%)");
             Assert(customerManager.GetFinalSellPrice(gerbera, 8) == 9, $"Гербера с Крафтовой упаковкой продаётся за 9 (8*1.10=8.8->9, факт: {customerManager.GetFinalSellPrice(gerbera, 8)})");
 
-            // 5.3 Дополнительные полки (60 -> 9, 280 -> 12)
+            // 5.3 Дополнительные полки (60 -> 9, 280 -> 12) + правило блокировки до полной покупки (6.7)
             var shelvesItem = upgradeManager.GetUpgrade("extra_shelves");
+            var sellerNode = mapViewport.Find("MapContent/NodesContainer/Node_auto_seller").GetComponent<UpgradeNodeView>();
             Assert(shelvesItem != null && shelvesItem.MaxLevel == 2, "Дополнительные полки имеют 2 уровня");
             Assert(shelvesItem.GetCurrentCost() == 60, "Цена ур.1 Доп. полок = 60");
             Assert(shopInventory.MaxCapacity == 6, "Начальная вместимость витрины = 6");
             Assert(upgradeManager.TryBuyUpgrade("extra_shelves"), "Доп. полки ур.1 куплены");
             Assert(shopInventory.MaxCapacity == 9, $"Вместимость витрины расширена до 9 (факт: {shopInventory.MaxCapacity})");
+            mapView.RefreshAllNodes();
+            Assert(sellerNode.State == UpgradeNodeState.Locked, "Найм Продавца остаётся заблокирован после 1/2 уровня Доп. полок");
             Assert(shelvesItem.GetCurrentCost() == 280, "Цена ур.2 Доп. полок = 280");
             Assert(upgradeManager.TryBuyUpgrade("extra_shelves"), "Доп. полки ур.2 куплены");
             Assert(shopInventory.MaxCapacity == 12, $"Вместимость витрины расширена до 12 (факт: {shopInventory.MaxCapacity})");
+            mapView.RefreshAllNodes();
+            Assert(sellerNode.State == UpgradeNodeState.Available, "Найм Продавца открылся после полной покупки 2/2 уровней Доп. полок");
 
             // Скриншот 2: Дерево улучшений в прогрессе (купленные узлы + тултип на Найм Продавца)
-            var sellerNode = mapViewport.Find("MapContent/NodesContainer/Node_auto_seller").GetComponent<UpgradeNodeView>();
             mapView.RefreshAllNodes();
             mapView.ShowTooltip(sellerNode);
             CaptureView(cam, "stage6_upgrades_progressed.png");

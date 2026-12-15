@@ -104,12 +104,17 @@ namespace GreenShop.EditorTools
             var sellBtnText = counterButtons.transform.Find("Btn_Sell/Text").GetComponent<TMP_Text>();
             var outOfStock = orderBubble.transform.Find("OutOfStock").gameObject;
 
-            // 3. Проверка дебаффа за отказ и его НЕСТАКАЕМОСТИ
+            // 3. Проверка дебаффа за отказ и его НЕСТАКАЕМОСТИ + выключенного таймера терпения по MVP (6.7)
+            Assert(!custConfig.PatienceEnabled && Mathf.Approximately(custConfig.PatienceDuration, 25f),
+                "По MVP таймер терпения выключен (PatienceEnabled=false), базовое терпение при включении = 25с");
+
             customer.Initialize(custConfig);
             customer.WalkToCounter(counterPoint.position, counterPoint.position, null);
             customer.SendMessage("Update");
             customerManager.SetTestOrder(gerbera);
-            orderBubble.Show(gerbera, 30f, false, false);
+            orderBubble.Show(gerbera, custConfig.PatienceDuration, false, false, custConfig.PatienceEnabled);
+            var patBg = orderBubble.transform.Find("PatienceBg")?.gameObject;
+            Assert(patBg != null && !patBg.activeSelf, "При выключенном таймере индикатор терпения в OrderBubble скрыт");
             counterButtons.Show(gerbera, false, false, customerManager.GetFinalSellPrice(gerbera));
 
             // Отказываем покупателю #1
@@ -118,17 +123,20 @@ namespace GreenShop.EditorTools
             Assert(debuffBadge.activeSelf, "Индикатор дебаффа -10% отображается в UI кассы");
             Assert(customerManager.GetFinalSellPrice(gerbera) == 7, $"Цена Герберы с дебаффом -10% равна 7 (факт: {customerManager.GetFinalSellPrice(gerbera)})");
 
-            // Таймаут покупателя #2: проверяем, что дебафф НЕ стакается
+            // При patienceEnabled = false клиент НЕ уходит при нуле терпения; при patienceEnabled = true срабатывает таймаут и НЕ стакает дебафф
+            custConfig.SetPatienceEnabled(true);
             customer.WalkToCounter(counterPoint.position, counterPoint.position, null);
             customer.SendMessage("Update");
             customerManager.SetTestOrder(gerbera);
-            orderBubble.Show(gerbera, 30f, false, false);
+            orderBubble.Show(gerbera, custConfig.PatienceDuration, false, false, true);
+            Assert(patBg.activeSelf, "При включённом таймере индикатор терпения отображается");
             counterButtons.Show(gerbera, false, false, customerManager.GetFinalSellPrice(gerbera));
             // Сводим терпение к нулю и тикаем Update -> HandleTimeout
             var patienceField = typeof(CustomerManager).GetField("currentPatience", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             patienceField.SetValue(customerManager, 0.001f);
             customerManager.SendMessage("Update");
-            Assert(customerManager.HasSaleDebuff, "После таймаута дебафф активен");
+            custConfig.SetPatienceEnabled(false);
+            Assert(customerManager.HasSaleDebuff, "После таймаута (при включённом таймере) дебафф активен");
             Assert(customerManager.GetFinalSellPrice(gerbera) == 7, "Дебафф -10% НЕ стакается (цена остаётся 7, а не 6)");
 
             // 4. Проверка сброса дебаффа после продажи + продажа по сниженной цене

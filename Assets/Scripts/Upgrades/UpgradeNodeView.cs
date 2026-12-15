@@ -86,20 +86,28 @@ namespace GreenShop
                 rectTransform.sizeDelta = new Vector2(diameter, diameter);
             }
 
-            // Фоновый круг
+            Color baseBg = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
+            Color purchasedBg = style != null ? style.purchasedNodeBgColor : new Color(0.22f, 0.56f, 0.24f, 1f);
+            float levelFraction = (data.MaxLevel > 1) ? Mathf.Clamp01((float)currentLevel / data.MaxLevel) : (state == UpgradeNodeState.Purchased ? 1f : 0f);
+
+            // Фоновый круг (при многоуровневой прокачке плавно набирает цвет)
             if (bgImage != null)
             {
                 if (isRoot)
                 {
-                    bgImage.color = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
+                    bgImage.color = baseBg;
                 }
                 else if (state == UpgradeNodeState.Purchased)
                 {
-                    bgImage.color = style != null ? style.purchasedNodeBgColor : new Color(0.22f, 0.56f, 0.24f, 1f);
+                    bgImage.color = purchasedBg;
+                }
+                else if (levelFraction > 0f)
+                {
+                    bgImage.color = Color.Lerp(baseBg, purchasedBg, levelFraction);
                 }
                 else
                 {
-                    bgImage.color = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
+                    bgImage.color = baseBg;
                 }
             }
 
@@ -134,19 +142,23 @@ namespace GreenShop
                 }
             }
 
-            // Иконка узла (цветок в горшке для РОСТ, мешок денег для ТОРГОВЛЯ)
+            // Иконка узла (при многоуровневом улучшении насыщенность растёт равномерно по мере покупки уровней)
             if (iconImage != null)
             {
+                Color progressiveTint = (data.MaxLevel > 1 && currentLevel > 0 && state != UpgradeNodeState.Purchased)
+                    ? Color.Lerp(new Color(0.55f, 0.55f, 0.55f, 1f), Color.white, levelFraction)
+                    : Color.white;
+
                 if (data.customIcon != null)
                 {
                     iconImage.sprite = data.customIcon;
-                    iconImage.color = (state == UpgradeNodeState.Purchased || currentLevel > 0) ? Color.white : Color.gray;
+                    iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : (currentLevel > 0 ? progressiveTint : Color.gray);
                     iconImage.gameObject.SetActive(!isRoot);
                 }
                 else if (state == UpgradeNodeState.Purchased || currentLevel > 0)
                 {
                     if (purchasedIcon != null) iconImage.sprite = purchasedIcon;
-                    iconImage.color = Color.white;
+                    iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : progressiveTint;
                     iconImage.gameObject.SetActive(!isRoot);
                 }
                 else
