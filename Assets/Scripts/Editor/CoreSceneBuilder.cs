@@ -1915,7 +1915,7 @@ namespace GreenShop.EditorTools
             so.FindProperty("sfxButton").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/button_click.mp3");
             so.FindProperty("sfxCatPurr").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_cat_purr.mp3");
             so.FindProperty("catPurrCooldown").floatValue = 10f;
-            so.FindProperty("catPurrVolumeScale").floatValue = 1.8f;
+            so.FindProperty("catPurrVolumeScale").floatValue = 1.35f;
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(cfg);
             AssetDatabase.SaveAssets();
