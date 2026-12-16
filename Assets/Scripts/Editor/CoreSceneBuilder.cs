@@ -190,17 +190,37 @@ namespace GreenShop.EditorTools
                     }
                 }
 
-                // Привязываем экранный CoinsLabel к ZoneCameraController, чтобы он скрывался в других зонах
+                // Привязываем экранный CoinsLabel (Торговый зал) к ZoneCameraController в едином стиле HUD (без фона, монетка слева + жёлтые цифры справа)
                 var oldOverlayCoins = GameObject.Find("Canvas/CoinsLabel");
                 if (oldOverlayCoins != null)
                 {
+                    var olRt = oldOverlayCoins.GetComponent<RectTransform>();
+                    olRt.anchorMin = new Vector2(0f, 1f);
+                    olRt.anchorMax = new Vector2(0f, 1f);
+                    olRt.pivot = new Vector2(0f, 1f);
+                    olRt.anchoredPosition = new Vector2(68f, -22f);
+                    olRt.sizeDelta = new Vector2(120f, 42f);
+
                     var tmpOverlay = oldOverlayCoins.GetComponent<TextMeshProUGUI>();
                     if (tmpOverlay != null)
                     {
                         tmpOverlay.text = "15";
-                        tmpOverlay.color = new Color(0.28f, 0.18f, 0.10f, 1f);
+                        tmpOverlay.fontSize = 30f;
+                        tmpOverlay.fontStyle = FontStyles.Bold;
+                        tmpOverlay.alignment = TextAlignmentOptions.MidlineLeft;
+                        tmpOverlay.color = new Color(0.99f, 0.84f, 0.30f, 1f);
+                        var olOutline = oldOverlayCoins.GetComponent<Outline>() ?? oldOverlayCoins.AddComponent<Outline>();
+                        olOutline.effectColor = new Color(0.24f, 0.15f, 0.08f, 0.90f);
+                        olOutline.effectDistance = new Vector2(1.5f, -1.5f);
                         EditorUtility.SetDirty(tmpOverlay);
                     }
+
+                    var oldShopCoin = oldOverlayCoins.transform.Find("CoinIcon");
+                    if (oldShopCoin != null) Object.DestroyImmediate(oldShopCoin.gameObject);
+                    var coinSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_coin.png");
+                    var shopCoinGo = CreateTopLeftUI("CoinIcon", oldOverlayCoins.transform, new Vector2(34f, 34f), new Vector2(-44f, 4f), Color.white, coinSpr);
+                    shopCoinGo.GetComponent<Image>().raycastTarget = false;
+
                     var soCam = new SerializedObject(camCtrl);
                     soCam.FindProperty("screenSpaceCoins").objectReferenceValue = oldOverlayCoins;
                     soCam.ApplyModifiedProperties();
@@ -285,12 +305,16 @@ namespace GreenShop.EditorTools
             var ghBedBaseGo = CreateTopLeftUI("BedBase", parent, new Vector2(1475, 915), new Vector2(54, 108), Color.white, ghBedBaseSprite);
             ghBedBaseGo.GetComponent<Image>().raycastTarget = false;
 
-            // A2. Деньги в левом верхнем углу (24, 24) на тёплой деревянной плашке
-            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(160, 46), new Vector2(24, 24), new Color(0.32f, 0.21f, 0.13f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
+            // A2. Счётчик монет в Оранжерее (единый стиль без фона: монетка слева + жёлтые цифры справа)
+            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(165, 42), new Vector2(24, 22), Color.clear);
             coinsHudGo.GetComponent<Image>().raycastTarget = false;
-            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(30, 30), new Vector2(10, 8), Color.white, coinIconSprite);
+            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(34, 34), new Vector2(0, 4), Color.white, coinIconSprite);
             coinIconGo.GetComponent<Image>().raycastTarget = false;
-            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(105, 36), new Vector2(48, 5), "15", 26, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(120, 42), new Vector2(44, 0), "15", 30, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            coinsLabel.raycastTarget = false;
+            var ghCoinOutline = coinsLabel.gameObject.AddComponent<Outline>();
+            ghCoinOutline.effectColor = new Color(0.24f, 0.15f, 0.08f, 0.90f);
+            ghCoinOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Контейнер клеток 5х5
             var cellsContainer = CreateTopLeftUI("CellsContainer", parent, new Vector2(1920, 1080), Vector2.zero, Color.clear);
@@ -1096,27 +1120,16 @@ namespace GreenShop.EditorTools
             soEdge.FindProperty("pressedColor").colorValue = new Color(0f, 0f, 0f, 0.12f);
             soEdge.ApplyModifiedProperties();
 
-            // B1. Счётчик монет в левом верхнем углу на верхней плашке (24, 20): число + монетка
-            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(160, 44), new Vector2(24, 20), Color.clear);
+            // B1. Счётчик монет в Улучшениях (единый стиль без фона: монетка слева + жёлтые цифры справа)
+            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(165, 42), new Vector2(24, 22), Color.clear);
             coinsHudGo.GetComponent<Image>().raycastTarget = false;
-            var hlg = coinsHudGo.AddComponent<HorizontalLayoutGroup>();
-            hlg.childAlignment = TextAnchor.MiddleLeft;
-            hlg.spacing = 10f;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = false;
-            hlg.childForceExpandWidth = false;
-            hlg.childForceExpandHeight = false;
-
-            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "15", 34, FontStyles.Bold, Color.black, TextAlignmentOptions.MidlineLeft);
-            coinsLabel.raycastTarget = false;
-            var csf = coinsLabel.gameObject.AddComponent<ContentSizeFitter>();
-            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(36, 36), Vector2.zero, Color.white, coinIconSprite);
+            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(34, 34), new Vector2(0, 4), Color.white, coinIconSprite);
             coinIconGo.GetComponent<Image>().raycastTarget = false;
-            var coinLe = coinIconGo.AddComponent<LayoutElement>();
-            coinLe.preferredWidth = 36f;
-            coinLe.preferredHeight = 36f;
+            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(120, 42), new Vector2(44, 0), "15", 30, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            coinsLabel.raycastTarget = false;
+            var upCoinOutline = coinsLabel.gameObject.AddComponent<Outline>();
+            upCoinOutline.effectColor = new Color(0.24f, 0.15f, 0.08f, 0.90f);
+            upCoinOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Плавающий текст обратной связи (Feedback)
             var feedbackLabel = CreateTopLeftText("FloatingFeedback", parent, new Vector2(800, 50), new Vector2(560, 480), string.Empty, 24, FontStyles.Bold, new Color(1f, 0.85f, 0.35f));
