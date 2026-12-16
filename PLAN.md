@@ -135,7 +135,7 @@
 ## Этап 7.9: Интерактивный кот в Торговом зале (мурчание с кулдауном 10 сек)
 - [x] **Аудио мурчания (`Assets/Audio/`, `AudioConfig.asset`, `AudioManager`)**:
   - Файл `Assets/Audio/sfx_cat_purr.mp3` привязан в `AudioConfig.asset` и `CoreSceneBuilder` (импорт без `FSBTool ERROR`).
-  - Добавлен метод `AudioManager.PlayCatPurr()` с учётом `sfxVolume * masterVolume`, `Mute` и естественного питча (`0.98–1.02`), а также `catPurrCooldown = 10f` в `AudioConfig`.
+  - Добавлен метод `AudioManager.PlayCatPurr()` с учётом `sfxVolume * masterVolume`, `Mute`, естественного питча (`0.98–1.02`) и `catPurrVolumeScale = 1.35f`, а также `catPurrCooldown = 10f` в `AudioConfig`.
 - [x] **Кликер-интерактив кота (`ShopCatInteractable.cs`, `CoreSceneBuilder`)**:
   - На `SleepingCat` включён `raycastTarget` и подключён `ShopCatInteractable` (`IPointerClickHandler`) без перекрытия `Btn_ToUpgrades`, `CounterButtons` и верхнего HUD.
   - Реализован строгий анти-спам кулдаун `10` секунд (повторные клики и клики во время перелёта камеры `ZoneCameraController.IsMoving` игнорируются).
