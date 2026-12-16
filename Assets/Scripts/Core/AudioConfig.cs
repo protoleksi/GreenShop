@@ -34,6 +34,7 @@ namespace GreenShop
         [Header("Интерактивный кот (Этап 7.9)")]
         [SerializeField] private AudioClip sfxCatPurr;
         [SerializeField, Min(1f)] private float catPurrCooldown = 10f;
+        [SerializeField, Range(0.5f, 3f)] private float catPurrVolumeScale = 1.8f;
 
         public AudioClip BgmMain => bgmMain;
         public float BgmVolume => bgmVolume;
@@ -55,5 +56,6 @@ namespace GreenShop
         public AudioClip SfxButton => sfxButton;
         public AudioClip SfxCatPurr => sfxCatPurr;
         public float CatPurrCooldown => catPurrCooldown;
+        public float CatPurrVolumeScale => catPurrVolumeScale;
     }
 }
