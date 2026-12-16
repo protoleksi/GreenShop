@@ -22,14 +22,30 @@ namespace GreenShop
         public Color purchasedNodeBgColor = new Color(0.22f, 0.56f, 0.24f, 1f); // #388E3C
 
         [Header("Цвета линий связей")]
-        public Color connectionLineNormal = new Color(0.18f, 0.18f, 0.18f, 0.85f);
-        public Color connectionLinePurchased = new Color(0.18f, 0.82f, 0.35f, 1f);
+        public Color connectionLineNormal = new Color(0.55f, 0.39f, 0.25f, 0.65f);
+        public Color connectionLinePurchased = new Color(0.36f, 0.68f, 0.30f, 0.95f);
 
         [Header("Геометрия")]
-        public float normalNodeDiameter = 90f;
+        public float normalNodeDiameter = 94f;
         public float nodeDiameter => normalNodeDiameter;
-        public float rootNodeDiameter = 96f;
-        public float connectionLineWidth = 2.5f;
+        public float rootNodeDiameter = 94f;
+        public float connectionLineWidth = 3f;
+
+        [Header("Спрайты макета Figma (Этап 7.8)")]
+        public Sprite rootNodeSprite;
+        public Sprite growthPurchasedSprite;
+        public Sprite growthLockedSprite;
+        public Sprite tradePurchasedSprite;
+        public Sprite tradeLockedSprite;
+        public Sprite growthBgSprite;
+        public Sprite growthPatternSprite;
+        public Sprite cozyBgSprite;
+        public Sprite cozyPatternSprite;
+        public Sprite tradeBgSprite;
+        public Sprite tradePatternSprite;
+        public Sprite innerDividersSprite;
+        public Sprite outerFrameSprite;
+        public Sprite topBarBgSprite;
 
         [Header("Тултип")]
         public Color tooltipBgColor = new Color(0.15f, 0.165f, 0.19f, 1f); // #262A30 - плотный непрозрачный темно-серый фон
