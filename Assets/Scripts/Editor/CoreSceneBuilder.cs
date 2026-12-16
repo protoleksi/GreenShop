@@ -1144,16 +1144,19 @@ namespace GreenShop.EditorTools
             soEdge.FindProperty("pressedColor").colorValue = new Color(0f, 0f, 0f, 0.12f);
             soEdge.ApplyModifiedProperties();
 
-            // B1. Счётчик монет в Улучшениях (единый стиль без фона: монетка слева + жёлтые цифры справа)
-            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(165, 42), new Vector2(24, 22), Color.clear);
+            // B1. Счётчик монет в Улучшениях на такой же тёмной деревянной плашке (идентично Торговому залу и Оранжерее)
+            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(164, 46), new Vector2(24, 22), new Color(0.28f, 0.18f, 0.11f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
             coinsHudGo.GetComponent<Image>().raycastTarget = false;
-            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(34, 34), new Vector2(0, 4), Color.white, coinIconSprite);
+            var upHudOutline = coinsHudGo.AddComponent<Outline>();
+            upHudOutline.effectColor = new Color(0.15f, 0.09f, 0.05f, 0.95f);
+            upHudOutline.effectDistance = new Vector2(2f, -2f);
+            var upHudShadow = coinsHudGo.AddComponent<Shadow>();
+            upHudShadow.effectColor = new Color(0f, 0f, 0f, 0.28f);
+            upHudShadow.effectDistance = new Vector2(0f, -3f);
+            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(30, 30), new Vector2(12, 8), Color.white, coinIconSprite);
             coinIconGo.GetComponent<Image>().raycastTarget = false;
-            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(120, 42), new Vector2(44, 0), "15", 30, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(106, 46), new Vector2(50, 0), "15", 28, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
             coinsLabel.raycastTarget = false;
-            var upCoinOutline = coinsLabel.gameObject.AddComponent<Outline>();
-            upCoinOutline.effectColor = new Color(0.24f, 0.15f, 0.08f, 0.90f);
-            upCoinOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Плавающий текст обратной связи (Feedback)
             var feedbackLabel = CreateTopLeftText("FloatingFeedback", parent, new Vector2(800, 50), new Vector2(560, 480), string.Empty, 24, FontStyles.Bold, new Color(1f, 0.85f, 0.35f));
