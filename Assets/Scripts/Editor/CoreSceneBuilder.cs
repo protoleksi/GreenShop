@@ -967,6 +967,7 @@ namespace GreenShop.EditorTools
             var tradePatternSprite = EnsureUpgradeSprite(UpArt + "Mask group (1).png");
             var innerDividersSprite = EnsureUpgradeSprite(UpArt + "палки внутренние.png");
             var outerFrameSprite = EnsureUpgradeSprite(UpArt + "палки окантовка.png");
+            var topBarBaseSprite = EnsureUpgradeSprite(UpArt + "Rectangle 72.png");
             var topBarBgSprite = EnsureUpgradeSprite(UpArt + "Mask group.png");
 
             // 2. Обновляем TreeStyle с палитрой и спрайтами Figma (Этап 7.8)
@@ -1063,7 +1064,10 @@ namespace GreenShop.EditorTools
             // B4. Тултип (плашка 263x115 с хвостиком)
             var tooltip = CreateTooltipUI(contentGo.transform, style, tooltipPanelSprite, frameRectSprite, tooltipPointerSprite, coinIconSprite);
 
-            // B1. Верхняя текстурированная деревянная плашка (1920x134) + внешняя деревянная рамка по периметру (закреплены поверх карты)
+            // B1. Непрозрачная подложка (Rectangle 72) + текстурированная плашка (Mask group) + внешняя рамка
+            var topHeaderSolid = CreateTopLeftUI("TopWoodBarBase", parent, new Vector2(1920, 134), Vector2.zero, Color.white, topBarBaseSprite);
+            topHeaderSolid.GetComponent<Image>().raycastTarget = false;
+
             var topHeaderBg = CreateTopLeftUI("TopWoodBar", parent, new Vector2(1920, 134), Vector2.zero, Color.white, topBarBgSprite);
             topHeaderBg.GetComponent<Image>().raycastTarget = false;
 
