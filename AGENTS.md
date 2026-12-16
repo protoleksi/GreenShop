@@ -84,10 +84,10 @@
   * При нажатии «Отказать» активируется нестакаемый дебафф `-10%` к следующей продаже (`SaleDebuffBadge`), который сбрасывается после продажи.
   * `auto_seller` автоматически продаёт подходящий цветок каждые 10 сек (`AutoSellerBadge`).
 
-### 3.5. Дерево улучшений (`UpgradeMapView`, `UpgradeNodeView`, `UpgradeTooltip`, `TreeBackgroundGraphic`, `UpgradeManager`)
-* **Ветки**: `РОСТ` (`#3F7C41`), `ТОРГОВЛЯ` (`#EAE55A`), заглушка `УЮТ` (`#BDBDBD`, «В разработке»).
+### 3.5. Дерево улучшений (`UpgradeMapView`, `UpgradeNodeView`, `UpgradeTooltip`, `TreeStyle`, `UpgradeManager`)
+* **Ветки и графика Figma (`Assets/Art/Figma/Upgrades/`)**: послойные пастельные фоны с паттернами `РОСТ`, `УЮТ` (розовый сектор с заглушкой «В разработке»), `ТОРГОВЛЯ`, деревянные перегородки, внешняя рамка, верхняя деревянная плашка и медальон `начало`.
+* **Узлы (`94×94 px`)**: рисованные спрайты из `TreeStyle.asset` с различием `Locked` (серый) / `Available` (подсветка `RingAvailable`) / `Purchased` (полный цвет) и сегментированными кольцами для многоуровневых узлов.
 * **Правило разблокировки**: дочерний узел открывается только после **100% покупки** родителя (`IsPurchased(parentId)`).
-* **Визуал уровней**: многоуровневые узлы плавно меняют яркость/насыщенность от серого к финальному цвету пропорционально `currentLevel / MaxLevel`.
 * **Узлы ветки РОСТ**: `new_bed` (7 уровней), `fertilizer_boost` (2 уровня: `150` → 25%, `600` → 35%), `seed_lavender` (`40`), `seed_sunflower` (`180`).
 * **Узлы ветки ТОРГОВЛЯ**: `fast_customers` (`60`), `craft_packaging` (`80`), `extra_shelves` (2 уровня: `60`, `280`), `auto_seller` (`450`).
 
@@ -103,5 +103,5 @@
 1. **Ветка**: Активная ветка разработки — `feature/mvp-completion`.
 2. **Запрет несогласованного пуша**: Строго запрещено выполнять `git push` без явного подтверждения пользователя.
 3. **Идентификаторы и конфиги**: Использовать краткие имена (1–3 слова), все числа баланса и пороги хранить в ScriptableObject-конфигах, избегать эмодзи (включая `🪙`) в UI-текстах.
-4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage77TestRunner.RunBuildAndAllTests` (Этап 7.7 + регрессия 7.6, 7.5, 7, 6.5, 4, 5, 6).
+4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage78TestRunner.RunBuildAndAllTests` (Этап 7.8 + регрессия 7.7, 7.6, 7.5, 7, 6.5, 4, 5, 6).
 5. **Актуализация**: Фиксировать прогресс этапов в [PLAN.md](file:///C:/Users/User/UnityProjects/GreenShop/PLAN.md).

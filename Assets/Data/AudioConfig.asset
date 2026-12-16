@@ -28,4 +28,4 @@ MonoBehaviour:
   sfxCoinsSmall: {fileID: 8300000, guid: 3f529754e69d34e468ec9f2bdce431d8, type: 3}
   sfxCoinsBig: {fileID: 8300000, guid: e783b9b7e2fadd94195b3325f3f1b1e2, type: 3}
   sfxUpgrade: {fileID: 8300000, guid: 8522e0730e2e981478dc9df0ff8f7a09, type: 3}
-  sfxButton: {fileID: 8300000, guid: 683f0bbbe091bfb4b9c8cd3128787520, type: 3}
+  sfxButton: {fileID: 8300000, guid: 1e647ffdfa4f778428ecc2a33f861e4a, type: 3}

@@ -1,0 +1,1146 @@
+fileFormatVersion: 2
+guid: a2b7b83d4326c41449771c1da5143be7
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5232764153738736073
+    second: Mask group (2)_0
+  - first:
+      213: 6567047835203625650
+    second: Mask group (2)_1
+  - first:
+      213: -5967011026333776086
+    second: Mask group (2)_2
+  - first:
+      213: -5665720128745665969
+    second: Mask group (2)_3
+  - first:
+      213: -6488176939479674562
+    second: Mask group (2)_4
+  - first:
+      213: 84916440779208782
+    second: Mask group (2)_5
+  - first:
+      213: -8080591784852059880
+    second: Mask group (2)_6
+  - first:
+      213: -2595193098706864944
+    second: Mask group (2)_7
+  - first:
+      213: 3848500549312567627
+    second: Mask group (2)_8
+  - first:
+      213: 8793557957926663632
+    second: Mask group (2)_9
+  - first:
+      213: 6626520117045686711
+    second: Mask group (2)_10
+  - first:
+      213: 3232429386121284233
+    second: Mask group (2)_11
+  - first:
+      213: 5607317479199510362
+    second: Mask group (2)_12
+  - first:
+      213: 1243171500138030908
+    second: Mask group (2)_13
+  - first:
+      213: 5083121237432331170
+    second: Mask group (2)_14
+  - first:
+      213: 7729212631368111692
+    second: Mask group (2)_15
+  - first:
+      213: 594176760819864218
+    second: Mask group (2)_16
+  - first:
+      213: -817031278048817031
+    second: Mask group (2)_17
+  - first:
+      213: -473595502912452822
+    second: Mask group (2)_18
+  - first:
+      213: -4066922652352342160
+    second: Mask group (2)_19
+  - first:
+      213: 1132609395492015067
+    second: Mask group (2)_20
+  - first:
+      213: -5703039075830518830
+    second: Mask group (2)_21
+  - first:
+      213: -8082639676385182581
+    second: Mask group (2)_22
+  - first:
+      213: 7575717467896233897
+    second: Mask group (2)_23
+  - first:
+      213: 2488767682794457605
+    second: Mask group (2)_24
+  - first:
+      213: -4496034193500155500
+    second: Mask group (2)_25
+  - first:
+      213: -4501981157525002856
+    second: Mask group (2)_26
+  - first:
+      213: -3076149494130741121
+    second: Mask group (2)_27
+  - first:
+      213: 1788926545915017599
+    second: Mask group (2)_28
+  - first:
+      213: 782934202475768175
+    second: Mask group (2)_29
+  - first:
+      213: -4049740279765933368
+    second: Mask group (2)_30
+  - first:
+      213: -6304325668725136712
+    second: Mask group (2)_31
+  - first:
+      213: -2461108778834963748
+    second: Mask group (2)_32
+  - first:
+      213: -4402191584177464250
+    second: Mask group (2)_33
+  - first:
+      213: 3568501684557278847
+    second: Mask group (2)_34
+  - first:
+      213: -5239658752212683137
+    second: Mask group (2)_35
+  - first:
+      213: -5189079089053887740
+    second: Mask group (2)_36
+  - first:
+      213: 1811893857073301552
+    second: Mask group (2)_37
+  - first:
+      213: -6156676522637778289
+    second: Mask group (2)_38
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Mask group (2)_0
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 987
+        width: 132
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73e410ff9bc7167b0800000000000000
+      internalID: -5232764153738736073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_1
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 1043
+        width: 72
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b26f406637d22b50800000000000000
+      internalID: 6567047835203625650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_2
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 1001
+        width: 99
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a27498c061be03da0800000000000000
+      internalID: -5967011026333776086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 960
+        width: 8
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4a8559af815f51b0800000000000000
+      internalID: -5665720128745665969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_4
+      rect:
+        serializedVersion: 2
+        x: 276
+        y: 920
+        width: 56
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e31de6a037d55f5a0800000000000000
+      internalID: -6488176939479674562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_5
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 873
+        width: 132
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e483c309d0fad2100800000000000000
+      internalID: 84916440779208782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_6
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 866
+        width: 99
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81904f0a598fbdf80800000000000000
+      internalID: -8080591784852059880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_7
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 797
+        width: 131
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d4380c60a50cfbd0800000000000000
+      internalID: -2595193098706864944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_8
+      rect:
+        serializedVersion: 2
+        x: 638
+        y: 829
+        width: 34
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b49dbaffbde986530800000000000000
+      internalID: 3848500549312567627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 741
+        width: 124
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d5370a5f5ef80a70800000000000000
+      internalID: 8793557957926663632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_10
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 674
+        width: 56
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b1fc7900f026fb50800000000000000
+      internalID: 6626520117045686711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_11
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 755
+        width: 99
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98a0b498665ebdc20800000000000000
+      internalID: 3232429386121284233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_12
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 678
+        width: 97
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5f868ad98131dd40800000000000000
+      internalID: 5607317479199510362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_13
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 631
+        width: 85
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c37ed9c84e1a04110800000000000000
+      internalID: 1243171500138030908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_14
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 551
+        width: 131
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2abe56b75dfda8640800000000000000
+      internalID: 5083121237432331170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_15
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 627
+        width: 132
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c469826efeda34b60800000000000000
+      internalID: 7729212631368111692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_16
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 558
+        width: 56
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a92d57aad90fe3800800000000000000
+      internalID: 594176760819864218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 521
+        width: 47
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9705485a16259a4f0800000000000000
+      internalID: -817031278048817031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_18
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 509
+        width: 99
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a274ea936637d69f0800000000000000
+      internalID: -473595502912452822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_19
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 569
+        width: 10
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0779c8925636f87c0800000000000000
+      internalID: -4066922652352342160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 416
+        width: 8
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdb429f8e36d7bf00800000000000000
+      internalID: 1132609395492015067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_21
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 428
+        width: 56
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2db23f03d2cbad0b0800000000000000
+      internalID: -5703039075830518830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_22
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 381
+        width: 132
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8c3599b902b4df80800000000000000
+      internalID: -8082639676385182581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_23
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 432
+        width: 132
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9af3da036ea522960800000000000000
+      internalID: 7575717467896233897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_24
+      rect:
+        serializedVersion: 2
+        x: 710
+        y: 387
+        width: 53
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50a8f6d7501e98220800000000000000
+      internalID: 2488767682794457605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_25
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 305
+        width: 131
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 491d966d8b0ea91c0800000000000000
+      internalID: -4496034193500155500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_26
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 263
+        width: 99
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89568306dffb581c0800000000000000
+      internalID: -4501981157525002856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_27
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 312
+        width: 56
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f70f65e45525f45d0800000000000000
+      internalID: -3076149494130741121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_28
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 262
+        width: 131
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f79f782273b83d810800000000000000
+      internalID: 1788926545915017599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_29
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 183
+        width: 56
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f69621d428a8dda00800000000000000
+      internalID: 782934202475768175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_30
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 135
+        width: 132
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c2e5f70cae6cc7c0800000000000000
+      internalID: -4049740279765933368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_31
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 186
+        width: 132
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b2e24fb4398288a0800000000000000
+      internalID: -6304325668725136712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_32
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 141
+        width: 100
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd252fbea9268ddd0800000000000000
+      internalID: -2461108778834963748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_33
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 58
+        width: 131
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64c53e7f31648e2c0800000000000000
+      internalID: -4402191584177464250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_34
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 16
+        width: 99
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7e6b68106dd58130800000000000000
+      internalID: 3568501684557278847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_35
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 66
+        width: 56
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f76b812302ef847b0800000000000000
+      internalID: -5239658752212683137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_36
+      rect:
+        serializedVersion: 2
+        x: 563
+        y: 16
+        width: 131
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4031989bf00bcf7b0800000000000000
+      internalID: -5189079089053887740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_37
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 0
+        width: 131
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0380199fcd3252910800000000000000
+      internalID: 1811893857073301552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mask group (2)_38
+      rect:
+        serializedVersion: 2
+        x: 769
+        y: 0
+        width: 56
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f82203772571f8aa0800000000000000
+      internalID: -6156676522637778289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Mask group (2)_0: -5232764153738736073
+      Mask group (2)_1: 6567047835203625650
+      Mask group (2)_10: 6626520117045686711
+      Mask group (2)_11: 3232429386121284233
+      Mask group (2)_12: 5607317479199510362
+      Mask group (2)_13: 1243171500138030908
+      Mask group (2)_14: 5083121237432331170
+      Mask group (2)_15: 7729212631368111692
+      Mask group (2)_16: 594176760819864218
+      Mask group (2)_17: -817031278048817031
+      Mask group (2)_18: -473595502912452822
+      Mask group (2)_19: -4066922652352342160
+      Mask group (2)_2: -5967011026333776086
+      Mask group (2)_20: 1132609395492015067
+      Mask group (2)_21: -5703039075830518830
+      Mask group (2)_22: -8082639676385182581
+      Mask group (2)_23: 7575717467896233897
+      Mask group (2)_24: 2488767682794457605
+      Mask group (2)_25: -4496034193500155500
+      Mask group (2)_26: -4501981157525002856
+      Mask group (2)_27: -3076149494130741121
+      Mask group (2)_28: 1788926545915017599
+      Mask group (2)_29: 782934202475768175
+      Mask group (2)_3: -5665720128745665969
+      Mask group (2)_30: -4049740279765933368
+      Mask group (2)_31: -6304325668725136712
+      Mask group (2)_32: -2461108778834963748
+      Mask group (2)_33: -4402191584177464250
+      Mask group (2)_34: 3568501684557278847
+      Mask group (2)_35: -5239658752212683137
+      Mask group (2)_36: -5189079089053887740
+      Mask group (2)_37: 1811893857073301552
+      Mask group (2)_38: -6156676522637778289
+      Mask group (2)_4: -6488176939479674562
+      Mask group (2)_5: 84916440779208782
+      Mask group (2)_6: -8080591784852059880
+      Mask group (2)_7: -2595193098706864944
+      Mask group (2)_8: 3848500549312567627
+      Mask group (2)_9: 8793557957926663632
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -94,7 +94,7 @@ namespace GreenShop.EditorTools
             {
                 "sfx_plant", "sfx_water", "sfx_fertilize", "sfx_harvest",
                 "sfx_pick_watering_can", "sfx_pick_pack", "sfx_pick_pack",
-                "sfx_coins_small", "sfx_coins_big", "sfx_upgrade", "sfx_button"
+                "sfx_coins_small", "sfx_coins_big", "sfx_upgrade", "button_click"
             };
             Assert(playedClips.Count == expectedClips.Length, $"Ожидалось {expectedClips.Length} SFX-вызовов, сработало {playedClips.Count}.");
             for (int i = 0; i < expectedClips.Length; i++)
