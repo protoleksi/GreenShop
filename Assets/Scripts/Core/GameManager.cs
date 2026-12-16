@@ -27,6 +27,9 @@ namespace GreenShop
         /// <summary>Пассивный доход в секунду.</summary>
         public double IncomePerSecond { get; private set; }
 
+        /// <summary>Долг за аванс на семена (списывается автоматически с будущих продаж).</summary>
+        public int SeedDebt { get; private set; }
+
         /// <summary>Всего продано цветов за сессию/сохранение.</summary>
         public int TotalSoldFlowers { get; private set; }
 
@@ -46,6 +49,7 @@ namespace GreenShop
         public List<string> UnlockedZones { get; } = new List<string>();
 
         public event Action<double> CoinsChanged;
+        public event Action<int> SeedDebtChanged;
         public event Action<int> TotalSoldChanged;
         public event Action<double> IncomeChanged;
         public event Action<long> ClickCountChanged;
@@ -134,6 +138,42 @@ namespace GreenShop
             TotalSoldChanged?.Invoke(TotalSoldFlowers);
         }
 
+        /// <summary>Увеличить долг по авансу на семена.</summary>
+        public void AddSeedDebt(int amount)
+        {
+            if (amount <= 0) return;
+            SeedDebt += amount;
+            SeedDebtChanged?.Invoke(SeedDebt);
+        }
+
+        /// <summary>
+        /// Начислить монеты за продажу цветка с автоматическим удержанием долга без повторного софтлока.
+        /// Возвращает удержанную сумму долга.
+        /// </summary>
+        public int RepaySeedDebtOnSale(int salePrice, int minUnlockedSeedCost)
+        {
+            if (salePrice <= 0) return 0;
+
+            int currentCoins = Mathf.FloorToInt((float)Coins);
+            int repay = SeedDebt > 0
+                ? Mathf.Min(SeedDebt, Mathf.Max(0, currentCoins + salePrice - minUnlockedSeedCost))
+                : 0;
+
+            if (repay > 0)
+            {
+                SeedDebt -= repay;
+                SeedDebtChanged?.Invoke(SeedDebt);
+            }
+
+            int netEarned = Mathf.Max(0, salePrice - repay);
+            if (netEarned > 0)
+            {
+                AddCoins(netEarned);
+            }
+
+            return repay;
+        }
+
         public void ClearPendingSaveData()
         {
             PendingSaveData = null;
@@ -164,6 +204,7 @@ namespace GreenShop
             {
                 version = SaveData.CurrentVersion,
                 coins = Coins,
+                seedDebt = SeedDebt,
                 totalSoldFlowers = TotalSoldFlowers,
                 hasSaleDebuff = CustomerManager.Instance != null && CustomerManager.Instance.HasSaleDebuff,
                 incomePerSecond = IncomePerSecond,
@@ -191,6 +232,7 @@ namespace GreenShop
 
             PendingSaveData = data;
             Coins = Math.Max(0.0, data.coins);
+            SeedDebt = Math.Max(0, data.seedDebt);
             TotalSoldFlowers = Math.Max(0, data.totalSoldFlowers);
             IncomePerSecond = Math.Max(0.0, data.incomePerSecond);
             TotalClicks = Math.Max(0L, data.totalClicks);
@@ -209,6 +251,7 @@ namespace GreenShop
             }
 
             CoinsChanged?.Invoke(Coins);
+            SeedDebtChanged?.Invoke(SeedDebt);
             TotalSoldChanged?.Invoke(TotalSoldFlowers);
             IncomeChanged?.Invoke(IncomePerSecond);
             ClickCountChanged?.Invoke(TotalClicks);
@@ -220,6 +263,7 @@ namespace GreenShop
             PendingSaveData = null;
             ResetToDefaults();
             CoinsChanged?.Invoke(Coins);
+            SeedDebtChanged?.Invoke(SeedDebt);
             TotalSoldChanged?.Invoke(TotalSoldFlowers);
             IncomeChanged?.Invoke(IncomePerSecond);
             ClickCountChanged?.Invoke(TotalClicks);
@@ -228,6 +272,7 @@ namespace GreenShop
         private void ResetToDefaults()
         {
             Coins = Math.Max(0.0, startingCoins);
+            SeedDebt = 0;
             TotalSoldFlowers = 0;
             IncomePerSecond = Math.Max(0.0, startingIncomePerSecond);
             TotalClicks = 0;

@@ -18,13 +18,27 @@ MonoBehaviour:
   dividingLineColor: {r: 0.12, g: 0.12, b: 0.12, a: 0.9}
   lockedNodeBgColor: {r: 0.46, g: 0.46, b: 0.46, a: 1}
   lockedNodeBorderColor: {r: 0.16, g: 0.16, b: 0.16, a: 1}
-  availableNodeBorderColor: {r: 0.18, g: 0.82, b: 0.35, a: 1}
+  availableNodeBorderColor: {r: 0.24, g: 0.85, b: 0.38, a: 1}
   purchasedNodeBgColor: {r: 0.22, g: 0.56, b: 0.24, a: 1}
-  connectionLineNormal: {r: 0.18, g: 0.18, b: 0.18, a: 0.85}
-  connectionLinePurchased: {r: 0.18, g: 0.82, b: 0.35, a: 1}
-  normalNodeDiameter: 90
-  rootNodeDiameter: 96
-  connectionLineWidth: 2.5
+  connectionLineNormal: {r: 0.55, g: 0.39, b: 0.25, a: 0.65}
+  connectionLinePurchased: {r: 0.36, g: 0.68, b: 0.3, a: 0.95}
+  normalNodeDiameter: 94
+  rootNodeDiameter: 94
+  connectionLineWidth: 3
+  rootNodeSprite: {fileID: 21300000, guid: 64c58da23380b604185e1787273cde3d, type: 3}
+  growthPurchasedSprite: {fileID: 21300000, guid: 4438a7f3c5533f44d82bea37d09e4cdb, type: 3}
+  growthLockedSprite: {fileID: 21300000, guid: c38a5a2e22853e3478782bf6db42259c, type: 3}
+  tradePurchasedSprite: {fileID: 21300000, guid: 69c96cd5f186fb24594d6ead7d6ef75a, type: 3}
+  tradeLockedSprite: {fileID: 21300000, guid: e99c3e317f260274ba9bcfddffb610e4, type: 3}
+  growthBgSprite: {fileID: 21300000, guid: 829aa6e02e15da64da3dc77c3dd75890, type: 3}
+  growthPatternSprite: {fileID: 21300000, guid: a2b7b83d4326c41449771c1da5143be7, type: 3}
+  cozyBgSprite: {fileID: 21300000, guid: 403ae0c1b73d0e94e9e8ffe2ca498dc7, type: 3}
+  cozyPatternSprite: {fileID: 21300000, guid: 69798178a6ede864992616dfe6de5b70, type: 3}
+  tradeBgSprite: {fileID: 21300000, guid: 4c853fc79bdcd824abdf02ebfd906a3e, type: 3}
+  tradePatternSprite: {fileID: 21300000, guid: 7e7077037fb460241b32ec5776d3fded, type: 3}
+  innerDividersSprite: {fileID: 21300000, guid: 31457711c863fec469c0ab5775352db2, type: 3}
+  outerFrameSprite: {fileID: 21300000, guid: 307810f3d656fdc4abeb7ab4010bca94, type: 3}
+  topBarBgSprite: {fileID: 21300000, guid: 0d8aeed4d1acf7741bc15a101cfd76ef, type: 3}
   tooltipBgColor: {r: 0.15, g: 0.165, b: 0.19, a: 1}
   tooltipBorderColor: {r: 0.38, g: 0.42, b: 0.48, a: 0.85}
   priceAffordableColor: {r: 0.98, g: 0.82, b: 0.22, a: 1}

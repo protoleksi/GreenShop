@@ -115,6 +115,87 @@ namespace GreenShop
             return TotalFlowerCount > 0;
         }
 
+        /// <summary>
+        /// Выбрать индекс лучшего цветка для свободного заказа «?» по приоритету:
+        /// 1) Сорт с наибольшим количеством на витрине;
+        /// 2) При равенстве количества — более дорогой сорт;
+        /// 3) Среди экземпляров выбранного сорта — самый дорогой экземпляр.
+        /// </summary>
+        public int FindBestAnyFlowerIndex(PlantDatabase db)
+        {
+            if (stockedFlowers.Count == 0) return -1;
+
+            int maxCount = 0;
+            foreach (var kv in flowerStock)
+            {
+                if (kv.Value > maxCount)
+                {
+                    maxCount = kv.Value;
+                }
+            }
+
+            if (maxCount <= 0) return -1;
+
+            // Определяем целевой сорт среди сортов с максимальным количеством на витрине:
+            // при равенстве количества выбираем сорт, у которого выше цена (макс. цена экземпляра / базовая цена)
+            string bestSpeciesId = null;
+            int bestSpeciesTopPrice = -1;
+            int bestSpeciesBasePrice = -1;
+
+            foreach (var kv in flowerStock)
+            {
+                if (kv.Value != maxCount) continue;
+
+                string id = kv.Key;
+                PlantData plant = db != null ? db.GetById(id) : null;
+                int basePrice = plant != null ? plant.SellPrice : 0;
+
+                int topInstancePrice = 0;
+                for (int i = 0; i < stockedFlowers.Count; i++)
+                {
+                    if (stockedFlowers[i].plantId == id && stockedFlowers[i].calculatedSellPrice > topInstancePrice)
+                    {
+                        topInstancePrice = stockedFlowers[i].calculatedSellPrice;
+                    }
+                }
+
+                int effectiveSpeciesPrice = Mathf.Max(topInstancePrice, basePrice);
+                if (bestSpeciesId == null ||
+                    effectiveSpeciesPrice > bestSpeciesTopPrice ||
+                    (effectiveSpeciesPrice == bestSpeciesTopPrice && basePrice > bestSpeciesBasePrice))
+                {
+                    bestSpeciesId = id;
+                    bestSpeciesTopPrice = effectiveSpeciesPrice;
+                    bestSpeciesBasePrice = basePrice;
+                }
+            }
+
+            if (string.IsNullOrEmpty(bestSpeciesId)) return -1;
+
+            // Среди экземпляров выбранного сорта берём самый дорогой
+            int bestIndex = -1;
+            int bestItemPrice = -1;
+            for (int i = 0; i < stockedFlowers.Count; i++)
+            {
+                if (stockedFlowers[i].plantId != bestSpeciesId) continue;
+
+                if (stockedFlowers[i].calculatedSellPrice > bestItemPrice)
+                {
+                    bestItemPrice = stockedFlowers[i].calculatedSellPrice;
+                    bestIndex = i;
+                }
+            }
+
+            return bestIndex;
+        }
+
+        /// <summary>Получить приоритетный экземпляр цветка для свободного заказа «?».</summary>
+        public ShopFlowerItem GetBestAnyFlowerItem(PlantDatabase db)
+        {
+            int idx = FindBestAnyFlowerIndex(db);
+            return idx >= 0 && idx < stockedFlowers.Count ? stockedFlowers[idx] : null;
+        }
+
         /// <summary>Получить первый экземпляр цветка на витрине.</summary>
         public ShopFlowerItem GetFirstAvailableFlowerItem()
         {
@@ -155,7 +236,7 @@ namespace GreenShop
             return TryConsumeFirstAvailableFlower(db, out consumedPlant, out _);
         }
 
-        /// <summary>Списать первый доступный цветок с витрины и вернуть его сохранённую цену продажи.</summary>
+        /// <summary>Списать цветок с витрины для свободного заказа «?» по правилам приоритета.</summary>
         public bool TryConsumeFirstAvailableFlower(PlantDatabase db, out PlantData consumedPlant, out int calculatedSellPrice)
         {
             consumedPlant = null;
@@ -165,8 +246,14 @@ namespace GreenShop
                 return false;
             }
 
-            ShopFlowerItem item = stockedFlowers[0];
-            stockedFlowers.RemoveAt(0);
+            int bestIdx = FindBestAnyFlowerIndex(db);
+            if (bestIdx < 0 || bestIdx >= stockedFlowers.Count)
+            {
+                bestIdx = 0;
+            }
+
+            ShopFlowerItem item = stockedFlowers[bestIdx];
+            stockedFlowers.RemoveAt(bestIdx);
             calculatedSellPrice = item.calculatedSellPrice;
 
             if (db != null)

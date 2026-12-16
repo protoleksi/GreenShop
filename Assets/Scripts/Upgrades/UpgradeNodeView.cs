@@ -80,34 +80,58 @@ namespace GreenShop
             if (data == null) return;
 
             bool isRoot = data.id == "root";
-            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 96f) : (style != null ? style.nodeDiameter : 90f);
+            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 94f) : (style != null ? style.nodeDiameter : 94f);
             if (rectTransform != null)
             {
                 rectTransform.sizeDelta = new Vector2(diameter, diameter);
             }
 
-            Color baseBg = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
-            Color purchasedBg = style != null ? style.purchasedNodeBgColor : new Color(0.22f, 0.56f, 0.24f, 1f);
+            bool hasFullCircleSprites = !isRoot && data.customIcon == null && purchasedIcon != null && grayIcon != null;
             float levelFraction = (data.MaxLevel > 1) ? Mathf.Clamp01((float)currentLevel / data.MaxLevel) : (state == UpgradeNodeState.Purchased ? 1f : 0f);
 
-            // Фоновый круг (при многоуровневой прокачке плавно набирает цвет)
+            // Фоновый круг / готовый спрайт узла из Figma
             if (bgImage != null)
             {
                 if (isRoot)
                 {
-                    bgImage.color = baseBg;
+                    if (style != null && style.rootNodeSprite != null)
+                    {
+                        bgImage.sprite = style.rootNodeSprite;
+                        bgImage.color = Color.white;
+                    }
+                    else
+                    {
+                        bgImage.color = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
+                    }
                 }
-                else if (state == UpgradeNodeState.Purchased)
+                else if (hasFullCircleSprites)
                 {
-                    bgImage.color = purchasedBg;
-                }
-                else if (levelFraction > 0f)
-                {
-                    bgImage.color = Color.Lerp(baseBg, purchasedBg, levelFraction);
+                    bool isLockedZero = state == UpgradeNodeState.Locked && currentLevel == 0;
+                    bgImage.sprite = isLockedZero ? grayIcon : purchasedIcon;
+                    if (isLockedZero)
+                    {
+                        bgImage.color = Color.white;
+                    }
+                    else if (state == UpgradeNodeState.Purchased)
+                    {
+                        bgImage.color = Color.white;
+                    }
+                    else if (levelFraction > 0f)
+                    {
+                        bgImage.color = Color.Lerp(new Color(0.80f, 0.80f, 0.80f, 1f), Color.white, levelFraction);
+                    }
+                    else
+                    {
+                        bgImage.color = new Color(0.96f, 0.96f, 0.96f, 0.94f);
+                    }
                 }
                 else
                 {
-                    bgImage.color = baseBg;
+                    Color baseBg = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
+                    Color purchasedBg = style != null ? style.purchasedNodeBgColor : new Color(0.22f, 0.56f, 0.24f, 1f);
+                    if (state == UpgradeNodeState.Purchased) bgImage.color = purchasedBg;
+                    else if (levelFraction > 0f) bgImage.color = Color.Lerp(baseBg, purchasedBg, levelFraction);
+                    else bgImage.color = baseBg;
                 }
             }
 
@@ -126,13 +150,13 @@ namespace GreenShop
                 }
             }
 
-            // Сегменты многоуровневого кольца прогресса (как в Figma 163:990 / 163:1196)
+            // Сегменты многоуровневого кольца прогресса
             if (levelSegmentImages != null && levelSegmentImages.Count > 0)
             {
                 Color activeSegColor = style != null ? style.availableNodeBorderColor : new Color(0.18f, 0.82f, 0.35f, 1f);
                 Color inactiveSegColor = state == UpgradeNodeState.Available
-                    ? new Color(0.16f, 0.16f, 0.16f, 0.95f)
-                    : new Color(0.32f, 0.32f, 0.32f, 0.85f);
+                    ? new Color(0.28f, 0.20f, 0.14f, 0.92f)
+                    : new Color(0.45f, 0.38f, 0.32f, 0.65f);
 
                 for (int i = 0; i < levelSegmentImages.Count; i++)
                 {
@@ -142,30 +166,37 @@ namespace GreenShop
                 }
             }
 
-            // Иконка узла (при многоуровневом улучшении насыщенность растёт равномерно по мере покупки уровней)
+            // Иконка узла (скрыта, если используется цельный кружок Figma на bgImage)
             if (iconImage != null)
             {
-                Color progressiveTint = (data.MaxLevel > 1 && currentLevel > 0 && state != UpgradeNodeState.Purchased)
-                    ? Color.Lerp(new Color(0.55f, 0.55f, 0.55f, 1f), Color.white, levelFraction)
-                    : Color.white;
-
-                if (data.customIcon != null)
+                if (isRoot || hasFullCircleSprites)
                 {
-                    iconImage.sprite = data.customIcon;
-                    iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : (currentLevel > 0 ? progressiveTint : Color.gray);
-                    iconImage.gameObject.SetActive(!isRoot);
-                }
-                else if (state == UpgradeNodeState.Purchased || currentLevel > 0)
-                {
-                    if (purchasedIcon != null) iconImage.sprite = purchasedIcon;
-                    iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : progressiveTint;
-                    iconImage.gameObject.SetActive(!isRoot);
+                    iconImage.gameObject.SetActive(false);
                 }
                 else
                 {
-                    if (grayIcon != null) iconImage.sprite = grayIcon;
-                    iconImage.color = Color.white;
-                    iconImage.gameObject.SetActive(!isRoot && !data.isPlaceholder);
+                    Color progressiveTint = (data.MaxLevel > 1 && currentLevel > 0 && state != UpgradeNodeState.Purchased)
+                        ? Color.Lerp(new Color(0.55f, 0.55f, 0.55f, 1f), Color.white, levelFraction)
+                        : Color.white;
+
+                    if (data.customIcon != null)
+                    {
+                        iconImage.sprite = data.customIcon;
+                        iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : (currentLevel > 0 ? progressiveTint : Color.gray);
+                        iconImage.gameObject.SetActive(true);
+                    }
+                    else if (state == UpgradeNodeState.Purchased || currentLevel > 0)
+                    {
+                        if (purchasedIcon != null) iconImage.sprite = purchasedIcon;
+                        iconImage.color = (state == UpgradeNodeState.Purchased) ? Color.white : progressiveTint;
+                        iconImage.gameObject.SetActive(true);
+                    }
+                    else
+                    {
+                        if (grayIcon != null) iconImage.sprite = grayIcon;
+                        iconImage.color = Color.white;
+                        iconImage.gameObject.SetActive(!data.isPlaceholder);
+                    }
                 }
             }
 

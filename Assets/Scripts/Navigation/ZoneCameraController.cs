@@ -219,6 +219,7 @@ namespace GreenShop
                 StopCoroutine(moveRoutine);
             }
 
+            AudioManager.Instance?.PlayButtonClick();
             moveRoutine = StartCoroutine(MoveToZone(index));
         }
 

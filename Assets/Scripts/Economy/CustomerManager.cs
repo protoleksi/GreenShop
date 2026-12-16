@@ -255,17 +255,32 @@ namespace GreenShop
 
             while (true)
             {
-                SpawnAndWalkCustomer();
+                int waveSize = config != null ? config.WaveSize : 3;
+                float intraDelay = config != null ? config.IntraWaveDelay : 0f;
 
-                // Ждем, пока покупатель не обслужен или не ушел
-                while (isCustomerActive)
+                for (int i = 0; i < waveSize; i++)
                 {
-                    yield return null;
+                    SpawnAndWalkCustomer();
+
+                    // Ждем, пока покупатель не обслужен или не ушел
+                    while (isCustomerActive)
+                    {
+                        yield return null;
+                    }
+
+                    // Пауза внутри волны (по умолчанию 0 — следующий идёт сразу после ухода предыдущего)
+                    if (i < waveSize - 1 && intraDelay > 0f)
+                    {
+                        yield return new WaitForSeconds(intraDelay);
+                    }
                 }
 
-                // Интервал между покупателями (пока касса свободна)
-                float interval = config != null ? config.SpawnInterval : 20f;
-                yield return new WaitForSeconds(interval);
+                // Перерыв после завершения группы покупателей (ускоряется улучшением fast_customers)
+                float cooldown = config != null ? config.WaveCooldown : 13.3f;
+                if (cooldown > 0f)
+                {
+                    yield return new WaitForSeconds(cooldown);
+                }
             }
         }
 
@@ -360,21 +375,24 @@ namespace GreenShop
                 SetSaleDebuff(false);
             }
 
+            int repay = 0;
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.AddCoins(coinsEarned);
+                repay = GameManager.Instance.RepaySeedDebtOnSale(coinsEarned, GetMinUnlockedSeedCost());
             }
+            int netEarned = Mathf.Max(0, coinsEarned - repay);
 
             totalServedCount++;
             totalXp += xpEarned;
             XpChanged?.Invoke(xpEarned, totalXp);
 
-            // Всплывающий текст над покупателем (только +N, без XP)
+            // Всплывающий текст над покупателем (+N или +net (-repay долг))
             Vector3 textPos = customer != null ? customer.transform.position + Vector3.up * 2f : Vector3.zero;
-            ShowFloatingReward($"+{coinsEarned} м.", textPos);
+            string rewardText = repay > 0 ? $"+{netEarned} (-{repay} долг)" : $"+{coinsEarned} м.";
+            ShowFloatingReward(rewardText, textPos);
 
             // Глобальное событие продажи
-            PlantEvents.TriggerSold(soldPlant, coinsEarned, xpEarned);
+            PlantEvents.TriggerSold(soldPlant, netEarned, xpEarned);
 
             // Покупатель доволен и уходит
             EndOrderAndLeave(true);
@@ -462,6 +480,27 @@ namespace GreenShop
             }
         }
 
+        /// <summary>Минимальная цена семени среди открытых сортов (для расчёта безопасного удержания долга).</summary>
+        public int GetMinUnlockedSeedCost()
+        {
+            int minCost = int.MaxValue;
+            if (unlockedOrders != null)
+            {
+                for (int i = 0; i < unlockedOrders.Count; i++)
+                {
+                    if (unlockedOrders[i] != null && unlockedOrders[i].SeedPrice < minCost)
+                    {
+                        minCost = unlockedOrders[i].SeedPrice;
+                    }
+                }
+            }
+            if (minCost == int.MaxValue && plantDatabase != null && plantDatabase.Count > 0 && plantDatabase.Plants[0] != null)
+            {
+                minCost = plantDatabase.Plants[0].SeedPrice;
+            }
+            return minCost == int.MaxValue ? 5 : Mathf.Max(1, minCost);
+        }
+
         public bool CheckOrderInStock(out PlantData plantToSell)
         {
             return CheckOrderInStock(out plantToSell, out _);
@@ -478,15 +517,15 @@ namespace GreenShop
 
             if (isAnyFlowerOrder)
             {
-                ShopFlowerItem first = ShopInventory.Instance.GetFirstAvailableFlowerItem();
-                if (first == null)
+                ShopFlowerItem best = ShopInventory.Instance.GetBestAnyFlowerItem(plantDatabase);
+                if (best == null)
                 {
                     plantToSell = null;
                     return false;
                 }
 
-                plantToSell = plantDatabase != null ? plantDatabase.GetById(first.plantId) : null;
-                instanceSellPrice = first.calculatedSellPrice;
+                plantToSell = plantDatabase != null ? plantDatabase.GetById(best.plantId) : null;
+                instanceSellPrice = best.calculatedSellPrice;
                 return plantToSell != null;
             }
 

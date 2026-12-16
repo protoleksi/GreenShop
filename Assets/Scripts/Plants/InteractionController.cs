@@ -63,6 +63,7 @@ namespace GreenShop
         public bool IsDragging => isDragging;
 
         public event Action<ItemInHand> ItemChanged;
+        public static event Action<ItemInHand> HandItemChanged;
 
         private void Awake()
         {
@@ -144,6 +145,7 @@ namespace GreenShop
             isDragging = false;
             UpdateCursorVisuals();
             ItemChanged?.Invoke(currentItem);
+            HandItemChanged?.Invoke(currentItem);
 
             if (hoveredCell != null)
             {
@@ -169,6 +171,7 @@ namespace GreenShop
             isDragging = true;
             UpdateCursorVisuals();
             ItemChanged?.Invoke(currentItem);
+            HandItemChanged?.Invoke(currentItem);
         }
 
         public void EndDragItem()
@@ -204,6 +207,7 @@ namespace GreenShop
             }
 
             ItemChanged?.Invoke(currentItem);
+            HandItemChanged?.Invoke(currentItem);
         }
 
         public void OnCellPointerEnter(GridCell cell)
