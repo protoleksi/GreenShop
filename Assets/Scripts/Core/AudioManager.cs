@@ -211,7 +211,7 @@ namespace GreenShop
             if (isMuted || masterVolume <= 0.001f || sfxSource == null) return;
 
             sfxSource.pitch = UnityEngine.Random.Range(0.98f, 1.02f);
-            sfxSource.PlayOneShot(config.SfxCatPurr, config.SfxVolume * masterVolume);
+            sfxSource.PlayOneShot(config.SfxCatPurr, config.SfxVolume * masterVolume * config.CatPurrVolumeScale);
         }
 
         public void PlaySfx(AudioClip clip, bool randomizePitch = true, float volumeScale = 1f)

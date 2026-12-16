@@ -122,7 +122,7 @@ namespace GreenShop
 
                 if (catVisual != null)
                 {
-                    float pulse = t < 0.35f ? Mathf.Sin((t / 0.35f) * Mathf.PI) * 0.05f : 0f;
+                    float pulse = t < 0.55f ? Mathf.Sin((t / 0.55f) * Mathf.PI) * 0.02f : 0f;
                     catVisual.localScale = baseScale * (1f + pulse);
                 }
 
