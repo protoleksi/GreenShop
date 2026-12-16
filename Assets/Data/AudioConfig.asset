@@ -29,3 +29,5 @@ MonoBehaviour:
   sfxCoinsBig: {fileID: 8300000, guid: e783b9b7e2fadd94195b3325f3f1b1e2, type: 3}
   sfxUpgrade: {fileID: 8300000, guid: 8522e0730e2e981478dc9df0ff8f7a09, type: 3}
   sfxButton: {fileID: 8300000, guid: 1e647ffdfa4f778428ecc2a33f861e4a, type: 3}
+  sfxCatPurr: {fileID: 8300000, guid: cd412b144cc3aa843a08015a37a0f79c, type: 3}
+  catPurrCooldown: 10

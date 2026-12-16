@@ -202,6 +202,18 @@ namespace GreenShop
             PlaySfx(config != null ? config.SfxButton : null, false, scale);
         }
 
+        public void PlayCatPurr()
+        {
+            if (config == null || config.SfxCatPurr == null) return;
+
+            ClipPlayed?.Invoke(config.SfxCatPurr.name);
+
+            if (isMuted || masterVolume <= 0.001f || sfxSource == null) return;
+
+            sfxSource.pitch = UnityEngine.Random.Range(0.98f, 1.02f);
+            sfxSource.PlayOneShot(config.SfxCatPurr, config.SfxVolume * masterVolume);
+        }
+
         public void PlaySfx(AudioClip clip, bool randomizePitch = true, float volumeScale = 1f)
         {
             if (clip == null) return;

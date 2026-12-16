@@ -853,7 +853,17 @@ namespace GreenShop.EditorTools
             CreateShopLayer("Counter", fgRoot.transform, new Vector2(803, 888), new Vector2(1117, 192), counterSprite);
             CreateShopLayer("CashRegister", fgRoot.transform, new Vector2(1443, 702), new Vector2(444, 329), registerSprite);
             CreateShopLayer("DeskBell", fgRoot.transform, new Vector2(1412, 895), new Vector2(113, 95), bellSprite);
-            CreateShopLayer("SleepingCat", fgRoot.transform, new Vector2(821, 761.1f), new Vector2(339, 242), catSprite);
+            var catGo = CreateShopLayer("SleepingCat", fgRoot.transform, new Vector2(821, 761.1f), new Vector2(339, 242), catSprite);
+            catGo.GetComponent<Image>().raycastTarget = true;
+            var purrTmp = CreateCenteredText("PurrFeedback", catGo.transform, new Vector2(120f, 38f), new Vector2(0f, 136f), "мур~", 24f, FontStyles.Bold, new Color(0.99f, 0.90f, 0.72f, 1f));
+            purrTmp.raycastTarget = false;
+            var purrOutline = purrTmp.gameObject.AddComponent<Outline>();
+            purrOutline.effectColor = new Color(0.28f, 0.17f, 0.09f, 0.95f);
+            purrOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            purrTmp.gameObject.SetActive(false);
+            var catInteractable = catGo.AddComponent<ShopCatInteractable>();
+            var catAudioCfg = AssetDatabase.LoadAssetAtPath<AudioConfig>("Assets/Data/AudioConfig.asset");
+            catInteractable.SetupReferences(catAudioCfg, catGo.GetComponent<RectTransform>(), purrTmp);
 
             // 7. Пузырь заказа (OrderBubble) — над головой покупателя
             var bubbleGo = CreateCenteredUI("OrderBubble", parent, new Vector2(158f, 138f), new Vector2(360f, 165f), new Color(0.97f, 0.92f, 0.84f, 0.97f), tooltipPanelSprite, Image.Type.Sliced);
@@ -1903,6 +1913,8 @@ namespace GreenShop.EditorTools
             so.FindProperty("sfxCoinsBig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_coins_big.ogg");
             so.FindProperty("sfxUpgrade").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_upgrade.ogg");
             so.FindProperty("sfxButton").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/button_click.mp3");
+            so.FindProperty("sfxCatPurr").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_cat_purr.mp3");
+            so.FindProperty("catPurrCooldown").floatValue = 10f;
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(cfg);
             AssetDatabase.SaveAssets();
