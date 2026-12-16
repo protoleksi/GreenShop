@@ -89,7 +89,7 @@ namespace GreenShop.EditorTools
             Assert(inDevLabel != null && inDevLabel.text == "В разработке", "Заглушка «В разработке» в зоне УЮТ на месте");
             Assert(inDevLabel.GetComponent<Button>() == null, "Заглушка «В разработке» неинтерактивна");
 
-            string[] expectedIds = { "new_bed", "seed_lavender", "seed_sunflower", "drip_irrigation", "fertilizer_boost", "fast_customers", "craft_packaging", "extra_shelves", "auto_seller" };
+            string[] expectedIds = { "new_bed", "seed_lavender", "seed_sunflower", "fertilizer_boost", "fast_customers", "craft_packaging", "extra_shelves", "auto_seller" };
             foreach (var id in expectedIds)
             {
                 var nodeGo = mapViewport.Find($"MapContent/NodesContainer/Node_{id}");
@@ -180,15 +180,6 @@ namespace GreenShop.EditorTools
             fertCell2.Apply(ItemInHand.CreateFertilizer());
             float afterCutElapsed2 = (float)elapsedField.GetValue(fertCell2);
             Assert(Mathf.Approximately(afterCutElapsed2, 5f * 0.35f), $"Удобрение ур.2 срезало 35% времени (ожидалось 1.75с, факт: {afterCutElapsed2})");
-
-            // Капельный полив (300 -> при запросе воды не встаёт на паузу, полив автоматически)
-            Assert(upgradeManager.GetUpgrade("drip_irrigation").cost == 300, "Цена Капельного полива = 300");
-            Assert(upgradeManager.TryBuyUpgrade("drip_irrigation"), "Капельный полив куплен");
-            var autoWaterCell = grid.GetCell(2, 3);
-            autoWaterCell.Plant(sunflower);
-            elapsedField.SetValue(autoWaterCell, 15.1f);
-            autoWaterCell.SendMessage("Update");
-            Assert(autoWaterCell.State == PlantState.Growing, "При Капельном поливе Подсолнух НЕ встаёт на паузу (остаётся Growing)");
 
             // 5. Проверка ветки ТОРГОВЛЯ
             // 5.1 Приток покупателей (60)

@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: CustomerConfig
   m_EditorClassIdentifier: Assembly-CSharp::GreenShop.CustomerConfig
   firstCustomerDelay: 8
-  spawnInterval: 20
+  waveSize: 3
+  intraWaveDelay: 0
+  spawnInterval: 13.3
   patienceEnabled: 0
   patienceDuration: 25
   moveSpeed: 2.5

@@ -92,14 +92,6 @@ namespace GreenShop
             },
             new UpgradeItem
             {
-                id = "drip_irrigation",
-                title = "Капельный полив",
-                description = "Автополив: растения не встают на паузу при запросе воды.",
-                cost = 300,
-                category = "Рост"
-            },
-            new UpgradeItem
-            {
                 id = "fast_customers",
                 title = "Приток покупателей",
                 description = "Покупатели приходят к прилавку в 2 раза быстрее.",
@@ -136,6 +128,7 @@ namespace GreenShop
         private readonly HashSet<string> purchasedSet = new HashSet<string>();
 
         public event Action<UpgradeItem> UpgradePurchased;
+        public static event Action<UpgradeItem> AnyUpgradePurchased;
 
         private void Awake()
         {
@@ -165,7 +158,6 @@ namespace GreenShop
             return item != null ? item.currentLevel : (IsPurchased(id) ? 1 : 0);
         }
         public float GetSellPriceMultiplier() => IsPurchased("craft_packaging") ? 1.10f : 1.0f;
-        public bool HasAutoWatering() => IsPurchased("drip_irrigation");
         public float GetFertilizerCutBonus()
         {
             int level = GetUpgradeLevel("fertilizer_boost");
@@ -198,6 +190,7 @@ namespace GreenShop
 
             UpdateHint($"<color=#4ade80>Улучшение «{item.title}» (Ур. {item.currentLevel}/{item.MaxLevel}) приобретено!</color>");
             UpgradePurchased?.Invoke(item);
+            AnyUpgradePurchased?.Invoke(item);
             return true;
         }
 
@@ -221,20 +214,6 @@ namespace GreenShop
 
                 case "fertilizer_boost":
                     // Бонус к срезу времени от удобрения учитывается через GetFertilizerCutBonus()
-                    break;
-
-                case "drip_irrigation":
-                    // Мгновенно поливаем все растения, которые сейчас ожидают полив
-                    if (GreenhouseGrid.Instance != null)
-                    {
-                        foreach (var cell in GreenhouseGrid.Instance.AllCells)
-                        {
-                            if (cell != null && cell.State == PlantState.NeedsWater)
-                            {
-                                cell.Water();
-                            }
-                        }
-                    }
                     break;
 
                 case "fast_customers":

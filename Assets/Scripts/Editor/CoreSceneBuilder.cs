@@ -77,6 +77,15 @@ namespace GreenShop.EditorTools
             saveMgr.SetupReferences(plantDb, gameConfig);
             EditorUtility.SetDirty(saveMgr);
 
+            var audioConfig = CreateOrUpdateAudioConfig();
+            var audioMgr = Object.FindAnyObjectByType<AudioManager>();
+            if (audioMgr == null)
+            {
+                var host = gm != null ? gm.gameObject : new GameObject("AudioManager");
+                audioMgr = host.AddComponent<AudioManager>();
+            }
+            EditorUtility.SetDirty(audioMgr);
+
             // Загружаем или обновляем GreenhouseConfig под сетку 5x5 из Figma (2054:9334)
             var config = AssetDatabase.LoadAssetAtPath<GreenhouseConfig>(ConfigPath);
             if (config == null)
@@ -177,23 +186,64 @@ namespace GreenShop.EditorTools
                     var toUpgradesBtn = navPanel.transform.Find("Btn_ToUpgrades");
                     if (toUpgradesBtn != null)
                     {
-                        StyleOverlayNavButton(toUpgradesBtn, arrowLeftFigma, 90f, new Vector2(-520f, 12f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(140f, 82f), "Улучшения");
+                        StyleOverlayNavButton(toUpgradesBtn, arrowLeftFigma, 90f, new Vector2(50.1f, 6f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(140f, 82f), "Улучшения");
                     }
                 }
 
-                // Привязываем экранный CoinsLabel к ZoneCameraController, чтобы он скрывался в других зонах
-                var oldOverlayCoins = GameObject.Find("Canvas/CoinsLabel");
-                if (oldOverlayCoins != null)
+                // Оформляем экранный HUD монет Торгового зала (Canvas/CoinsHUD) с красивой тёмной деревянной плашкой
+                var screenCanvas = GameObject.Find("Canvas");
+                var oldOverlayCoins = GameObject.Find("Canvas/CoinsHUD/CoinsLabel") ?? GameObject.Find("Canvas/CoinsLabel");
+                if (screenCanvas != null && oldOverlayCoins != null)
                 {
+                    var oldShopHud = screenCanvas.transform.Find("CoinsHUD");
+                    if (oldShopHud != null)
+                    {
+                        oldOverlayCoins.transform.SetParent(screenCanvas.transform, false);
+                        Object.DestroyImmediate(oldShopHud.gameObject);
+                    }
+
+                    var panelSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png")
+                        ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
+                    var coinSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_coin.png");
+
+                    var shopHudGo = CreateTopLeftUI("CoinsHUD", screenCanvas.transform, new Vector2(164f, 46f), new Vector2(24f, 22f), new Color(0.28f, 0.18f, 0.11f, 0.90f), panelSpr, Image.Type.Sliced);
+                    shopHudGo.GetComponent<Image>().raycastTarget = false;
+                    var hudOutline = shopHudGo.AddComponent<Outline>();
+                    hudOutline.effectColor = new Color(0.15f, 0.09f, 0.05f, 0.95f);
+                    hudOutline.effectDistance = new Vector2(2f, -2f);
+                    var hudShadow = shopHudGo.AddComponent<Shadow>();
+                    hudShadow.effectColor = new Color(0f, 0f, 0f, 0.28f);
+                    hudShadow.effectDistance = new Vector2(0f, -3f);
+
+                    var shopCoinGo = CreateTopLeftUI("CoinIcon", shopHudGo.transform, new Vector2(30f, 30f), new Vector2(12f, 8f), Color.white, coinSpr);
+                    shopCoinGo.GetComponent<Image>().raycastTarget = false;
+
+                    oldOverlayCoins.transform.SetParent(shopHudGo.transform, false);
+                    var olRt = oldOverlayCoins.GetComponent<RectTransform>();
+                    olRt.anchorMin = new Vector2(0f, 1f);
+                    olRt.anchorMax = new Vector2(0f, 1f);
+                    olRt.pivot = new Vector2(0f, 1f);
+                    olRt.anchoredPosition = new Vector2(50f, 0f);
+                    olRt.sizeDelta = new Vector2(106f, 46f);
+
+                    var oldInnerCoin = oldOverlayCoins.transform.Find("CoinIcon");
+                    if (oldInnerCoin != null) Object.DestroyImmediate(oldInnerCoin.gameObject);
+                    var oldOlOutline = oldOverlayCoins.GetComponent<Outline>();
+                    if (oldOlOutline != null) Object.DestroyImmediate(oldOlOutline);
+
                     var tmpOverlay = oldOverlayCoins.GetComponent<TextMeshProUGUI>();
                     if (tmpOverlay != null)
                     {
                         tmpOverlay.text = "15";
-                        tmpOverlay.color = new Color(0.28f, 0.18f, 0.10f, 1f);
+                        tmpOverlay.fontSize = 28f;
+                        tmpOverlay.fontStyle = FontStyles.Bold;
+                        tmpOverlay.alignment = TextAlignmentOptions.MidlineLeft;
+                        tmpOverlay.color = new Color(0.99f, 0.84f, 0.30f, 1f);
                         EditorUtility.SetDirty(tmpOverlay);
                     }
+
                     var soCam = new SerializedObject(camCtrl);
-                    soCam.FindProperty("screenSpaceCoins").objectReferenceValue = oldOverlayCoins;
+                    soCam.FindProperty("screenSpaceCoins").objectReferenceValue = shopHudGo;
                     soCam.ApplyModifiedProperties();
                     EditorUtility.SetDirty(camCtrl);
                 }
@@ -205,6 +255,8 @@ namespace GreenShop.EditorTools
             if (screenCanvasGo != null)
             {
                 BuildSeasonEndHUD(screenCanvasGo.transform, gameConfig);
+                BuildMuteAudioHUD(screenCanvasGo.transform, audioMgr, audioConfig);
+                BuildSoftlockAdvanceHUD(screenCanvasGo.transform, plantDb);
             }
 
             // Сбрасываем viewport на полный 16:9 (чтобы batchmode 4:3 не сохранял letterbox в сцену)
@@ -274,12 +326,19 @@ namespace GreenShop.EditorTools
             var ghBedBaseGo = CreateTopLeftUI("BedBase", parent, new Vector2(1475, 915), new Vector2(54, 108), Color.white, ghBedBaseSprite);
             ghBedBaseGo.GetComponent<Image>().raycastTarget = false;
 
-            // A2. Деньги в левом верхнем углу (24, 24) на тёплой деревянной плашке
-            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(160, 46), new Vector2(24, 24), new Color(0.32f, 0.21f, 0.13f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
+            // A2. Счётчик монет в Оранжерее на красивой тёмной деревянной плашке (идентично Торговому залу)
+            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(164, 46), new Vector2(24, 22), new Color(0.28f, 0.18f, 0.11f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
             coinsHudGo.GetComponent<Image>().raycastTarget = false;
-            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(30, 30), new Vector2(10, 8), Color.white, coinIconSprite);
+            var ghHudOutline = coinsHudGo.AddComponent<Outline>();
+            ghHudOutline.effectColor = new Color(0.15f, 0.09f, 0.05f, 0.95f);
+            ghHudOutline.effectDistance = new Vector2(2f, -2f);
+            var ghHudShadow = coinsHudGo.AddComponent<Shadow>();
+            ghHudShadow.effectColor = new Color(0f, 0f, 0f, 0.28f);
+            ghHudShadow.effectDistance = new Vector2(0f, -3f);
+            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(30, 30), new Vector2(12, 8), Color.white, coinIconSprite);
             coinIconGo.GetComponent<Image>().raycastTarget = false;
-            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(105, 36), new Vector2(48, 5), "15", 26, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            var coinsLabel = CreateTopLeftText("GreenhouseCoins", coinsHudGo.transform, new Vector2(106, 46), new Vector2(50, 0), "15", 28, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            coinsLabel.raycastTarget = false;
 
             // Контейнер клеток 5х5
             var cellsContainer = CreateTopLeftUI("CellsContainer", parent, new Vector2(1920, 1080), Vector2.zero, Color.clear);
@@ -320,9 +379,33 @@ namespace GreenShop.EditorTools
                     flowerVisual.raycastTarget = false;
                     flowerVisualGo.SetActive(false);
 
-                    // Итоговая цена цветка в правом верхнем углу карточки клетки
-                    var cellPriceText = CreateCenteredText("CellPrice", cellGo.transform, new Vector2(68, 22), new Vector2(98, 60), "8 м.", 13, FontStyles.Bold, new Color(1f, 0.90f, 0.42f, 1f), TextAlignmentOptions.MidlineRight);
+                    // Итоговая цена цветка в правом верхнем углу карточки клетки (только число + монетка)
+                    var cellPriceText = CreateCenteredText("CellPrice", cellGo.transform, new Vector2(54, 22), new Vector2(88, 60), "8", 13, FontStyles.Bold, new Color(1f, 0.90f, 0.42f, 1f), TextAlignmentOptions.MidlineRight);
+                    var cellPriceCoin = CreateCenteredUI("CoinIcon", cellPriceText.transform, new Vector2(14, 14), new Vector2(36, 0), Color.white, coinIconSprite);
+                    cellPriceCoin.GetComponent<Image>().raycastTarget = false;
                     cellPriceText.gameObject.SetActive(false);
+
+                    // Плашка динамической цены удобрения (видна только когда в руке мешок удобрений)
+                    var fertPriceGo = new GameObject("FertilizerPrice", typeof(RectTransform), typeof(Image));
+                    fertPriceGo.transform.SetParent(cellGo.transform, false);
+                    var fpRt = fertPriceGo.GetComponent<RectTransform>();
+                    fpRt.anchorMin = new Vector2(0.5f, 0.5f);
+                    fpRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    fpRt.pivot = new Vector2(0.5f, 0.5f);
+                    fpRt.sizeDelta = new Vector2(54f, 22f);
+                    fpRt.anchoredPosition = new Vector2(96f, -38f);
+                    var fpImg = fertPriceGo.GetComponent<Image>();
+                    fpImg.color = new Color(0.24f, 0.15f, 0.09f, 0.92f);
+                    if (tooltipPanelSprite != null)
+                    {
+                        fpImg.sprite = tooltipPanelSprite;
+                        fpImg.type = Image.Type.Sliced;
+                    }
+                    fpImg.raycastTarget = false;
+                    var fertPriceText = CreateCenteredText("Text", fertPriceGo.transform, new Vector2(32f, 20f), new Vector2(-8f, 0f), "1", 13, FontStyles.Bold, new Color(1f, 0.90f, 0.42f, 1f), TextAlignmentOptions.MidlineRight);
+                    var fertPriceCoin = CreateCenteredUI("CoinIcon", fertPriceGo.transform, new Vector2(13f, 13f), new Vector2(15f, 0f), Color.white, coinIconSprite);
+                    fertPriceCoin.GetComponent<Image>().raycastTarget = false;
+                    fertPriceGo.SetActive(false);
 
                     // Компактная плашка синергий сверху клетки (скрыта, если бонусов нет)
                     var synergyBadgeGo = new GameObject("SynergyBadge", typeof(RectTransform), typeof(Image));
@@ -405,6 +488,8 @@ namespace GreenShop.EditorTools
                     soCell.FindProperty("synergyBadgeRoot").objectReferenceValue = synergyBadgeGo;
                     soCell.FindProperty("synergyBadgeText").objectReferenceValue = synergyBadgeText;
                     soCell.FindProperty("cellPriceText").objectReferenceValue = cellPriceText;
+                    soCell.FindProperty("fertilizerPriceRoot").objectReferenceValue = fertPriceGo;
+                    soCell.FindProperty("fertilizerPriceText").objectReferenceValue = fertPriceText;
                     soCell.ApplyModifiedProperties();
 
                     createdCells.Add(cell);
@@ -440,18 +525,15 @@ namespace GreenShop.EditorTools
             soWater.ApplyModifiedProperties();
             waterSource.Setup(HandItemType.WateringCan, null, true);
 
-            // 2. Бочка с удобрениями (по центру справа, из Figma)
+            // 2. Бочка с удобрениями (по центру справа, из Figma — без фиксированной цены, она динамическая на грядках)
             Vector2 fertPos = new Vector2(colCenterX - 98f, 355f);
             var fertCard = CreateTopLeftUI("Shelf_Fertilizer", parent, new Vector2(196, 250), fertPos, Color.clear);
             var fertIcon = CreateCenteredUI("Icon", fertCard.transform, new Vector2(175, 215), new Vector2(0, 14), Color.white, fertilizerBarrelSprite);
             fertIcon.GetComponent<Image>().preserveAspect = true;
             fertIcon.GetComponent<Image>().raycastTarget = false;
-            var fertPill = CreateCenteredUI("LabelBg", fertCard.transform, new Vector2(182, 30), new Vector2(0, -108), new Color(0.32f, 0.21f, 0.13f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
+            var fertPill = CreateCenteredUI("LabelBg", fertCard.transform, new Vector2(138, 28), new Vector2(0, -108), new Color(0.32f, 0.21f, 0.13f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
             fertPill.GetComponent<Image>().raycastTarget = false;
-            var fertLabel = CreateCenteredText("Label", fertPill.transform, new Vector2(110, 26), new Vector2(-26, 0), "Удобрение", 13, FontStyles.Bold, new Color(0.98f, 0.94f, 0.86f));
-            var fertPrice = CreateCenteredText("PriceBadge", fertPill.transform, new Vector2(36, 26), new Vector2(46, 0), "5", 14, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f));
-            var fertCoin = CreateCenteredUI("CoinIcon", fertPill.transform, new Vector2(16, 16), new Vector2(72, 0), Color.white, coinIconSprite);
-            fertCoin.GetComponent<Image>().raycastTarget = false;
+            var fertLabel = CreateCenteredText("Label", fertPill.transform, new Vector2(130, 26), Vector2.zero, "Удобрение", 14, FontStyles.Bold, new Color(0.98f, 0.94f, 0.86f));
 
             var fertSource = fertCard.AddComponent<ShelfItemSource>();
             var soFert = new SerializedObject(fertSource);
@@ -459,7 +541,7 @@ namespace GreenShop.EditorTools
             soFert.FindProperty("isUnlocked").boolValue = true;
             soFert.FindProperty("iconImage").objectReferenceValue = fertIcon.GetComponent<Image>();
             soFert.FindProperty("labelText").objectReferenceValue = fertLabel;
-            soFert.FindProperty("priceBadgeText").objectReferenceValue = fertPrice;
+            soFert.FindProperty("priceBadgeText").objectReferenceValue = null;
             soFert.ApplyModifiedProperties();
             fertSource.Setup(HandItemType.Fertilizer, null, true);
 
@@ -631,6 +713,8 @@ namespace GreenShop.EditorTools
             var customerSilhouette = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/customer_silhouette.png");
             var flowerPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/Shop/shop_pot_gerbera.png")
                 ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
+            var defaultSlotPotSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png")
+                ?? flowerPotSprite;
             var questionSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_question.png");
 
             var wallBaseSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/Shop/shop_wall_base.png");
@@ -669,7 +753,7 @@ namespace GreenShop.EditorTools
             CreateShopLayer("Floor", bgRoot.transform, new Vector2(0, 1019), new Vector2(1920, 61), floorSprite);
             CreateShopLayer("CornerTrim", bgRoot.transform, Vector2.zero, new Vector2(1920, 922), cornerSprite);
             CreateShopLayer("ShelfRight", bgRoot.transform, new Vector2(1177, 39), new Vector2(424, 404), shelfRightSprite);
-            CreateShopLayer("ShelfLeft", bgRoot.transform, new Vector2(1165, 272), new Vector2(338, 177), shelfLeftSprite);
+            CreateShopLayer("ShelfLeft", bgRoot.transform, new Vector2(845, 268), new Vector2(338, 177), shelfLeftSprite);
             CreateShopLayer("PaleOverlay", bgRoot.transform, Vector2.zero, new Vector2(1920, 1080), paleOverlaySprite);
             CreateShopLayer("Door", bgRoot.transform, new Vector2(1673, 6), new Vector2(247, 1032), doorSprite);
             CreateShopLayer("WindowLight", bgRoot.transform, new Vector2(1227, 0), new Vector2(693, 1080), windowLightSprite);
@@ -731,7 +815,7 @@ namespace GreenShop.EditorTools
                     slotIdx++;
                 }
             }
-            shelfSlots.SetupSlots(slotRoots, null, flowerImages, plantDb, flowerPotSprite);
+            shelfSlots.SetupSlots(slotRoots, null, flowerImages, plantDb, defaultSlotPotSprite);
 
             // 4. Опорные точки перемещения покупателя (DoorPoint, CounterPoint, ExitPoint)
             // Покупатель стоит ногами на полу (canvas Y = -478), между стеллажом/дверью и передним слоем прилавка
@@ -769,7 +853,7 @@ namespace GreenShop.EditorTools
             CreateShopLayer("Counter", fgRoot.transform, new Vector2(803, 888), new Vector2(1117, 192), counterSprite);
             CreateShopLayer("CashRegister", fgRoot.transform, new Vector2(1443, 702), new Vector2(444, 329), registerSprite);
             CreateShopLayer("DeskBell", fgRoot.transform, new Vector2(1412, 895), new Vector2(113, 95), bellSprite);
-            CreateShopLayer("SleepingCat", fgRoot.transform, new Vector2(821, 792), new Vector2(339, 242), catSprite);
+            CreateShopLayer("SleepingCat", fgRoot.transform, new Vector2(821, 761.1f), new Vector2(339, 242), catSprite);
 
             // 7. Пузырь заказа (OrderBubble) — над головой покупателя
             var bubbleGo = CreateCenteredUI("OrderBubble", parent, new Vector2(158f, 138f), new Vector2(360f, 165f), new Color(0.97f, 0.92f, 0.84f, 0.97f), tooltipPanelSprite, Image.Type.Sliced);
@@ -887,9 +971,26 @@ namespace GreenShop.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
+        private static Sprite EnsureUpgradeSprite(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                bool dirty = false;
+                if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; dirty = true; }
+                if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; dirty = true; }
+                if (importer.filterMode != FilterMode.Bilinear) { importer.filterMode = FilterMode.Bilinear; dirty = true; }
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+                if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; dirty = true; }
+                if (importer.mipmapEnabled) { importer.mipmapEnabled = false; dirty = true; }
+                if (dirty) importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         private static void BuildUpgradesUI(Transform parent, UpgradeManager manager, PlantDatabase plantDb)
         {
-            // 1. Загружаем спрайты
+            // 1. Загружаем UI-спрайты и финальные спрайты Figma Frame 4 (Этап 7.8)
             var frameRectSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/frame_rect.png");
             var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/circle.png");
             var circleOutlineSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/circle_outline.png");
@@ -898,24 +999,57 @@ namespace GreenShop.EditorTools
             var lockIconSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_lock.png");
             var arrowUpSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/arrow_up.png");
             var tooltipPointerSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_pointer.png");
-            var flowerPotSprite = EnsureSpriteAsset("Assets/Art/UI/figma_growth_pot_purchased.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_pot.png");
-            var flowerGraySprite = EnsureSpriteAsset("Assets/Art/UI/figma_growth_pot.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/icon_flower_gray.png");
-            var tradeBagSprite = EnsureSpriteAsset("Assets/Art/UI/figma_trade_bag_purchased.png") ?? flowerPotSprite;
-            var tradeBagGraySprite = EnsureSpriteAsset("Assets/Art/UI/figma_trade_bag.png") ?? flowerGraySprite;
             var tooltipPanelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/tooltip_panel.png");
 
-            // 2. Загружаем или создаём TreeStyle с палитрой Figma 156:1143
+            const string UpArt = "Assets/Art/Figma/Upgrades/";
+            var rootNodeSprite = EnsureUpgradeSprite(UpArt + "начало.png");
+            var growthActiveSprite = EnsureUpgradeSprite(UpArt + "Group 199.png");
+            var growthLockedSprite = EnsureUpgradeSprite(UpArt + "неактивный (1).png");
+            var tradeActiveSprite = EnsureUpgradeSprite(UpArt + "Group 215.png");
+            var tradeLockedSprite = EnsureUpgradeSprite(UpArt + "неактивный.png");
+            var growthBgSprite = EnsureUpgradeSprite(UpArt + "Rectangle 67.png");
+            var growthPatternSprite = EnsureUpgradeSprite(UpArt + "Mask group (2).png");
+            var cozyBgSprite = EnsureUpgradeSprite(UpArt + "Rectangle 69.png");
+            var cozyPatternSprite = EnsureUpgradeSprite(UpArt + "Group 121.png");
+            var tradeBgSprite = EnsureUpgradeSprite(UpArt + "Rectangle 68.png");
+            var tradePatternSprite = EnsureUpgradeSprite(UpArt + "Mask group (1).png");
+            var innerDividersSprite = EnsureUpgradeSprite(UpArt + "палки внутренние.png");
+            var outerFrameSprite = EnsureUpgradeSprite(UpArt + "палки окантовка.png");
+            var topBarBaseSprite = EnsureUpgradeSprite(UpArt + "Rectangle 72.png");
+            var topBarBgSprite = EnsureUpgradeSprite(UpArt + "Mask group.png");
+
+            // 2. Обновляем TreeStyle с палитрой и спрайтами Figma (Этап 7.8)
             var style = AssetDatabase.LoadAssetAtPath<TreeStyle>("Assets/Data/TreeStyle.asset");
             if (style == null)
             {
                 style = ScriptableObject.CreateInstance<TreeStyle>();
                 AssetDatabase.CreateAsset(style, "Assets/Data/TreeStyle.asset");
-                AssetDatabase.SaveAssets();
             }
+            style.normalNodeDiameter = 94f;
+            style.rootNodeDiameter = 94f;
+            style.connectionLineWidth = 3f;
+            style.connectionLineNormal = new Color(0.55f, 0.39f, 0.25f, 0.65f);
+            style.connectionLinePurchased = new Color(0.36f, 0.68f, 0.30f, 0.95f);
+            style.availableNodeBorderColor = new Color(0.24f, 0.85f, 0.38f, 1f);
+            style.rootNodeSprite = rootNodeSprite;
+            style.growthPurchasedSprite = growthActiveSprite;
+            style.growthLockedSprite = growthLockedSprite;
+            style.tradePurchasedSprite = tradeActiveSprite;
+            style.tradeLockedSprite = tradeLockedSprite;
+            style.growthBgSprite = growthBgSprite;
+            style.growthPatternSprite = growthPatternSprite;
+            style.cozyBgSprite = cozyBgSprite;
+            style.cozyPatternSprite = cozyPatternSprite;
+            style.tradeBgSprite = tradeBgSprite;
+            style.tradePatternSprite = tradePatternSprite;
+            style.innerDividersSprite = innerDividersSprite;
+            style.outerFrameSprite = outerFrameSprite;
+            style.topBarBgSprite = topBarBgSprite;
+            EditorUtility.SetDirty(style);
+            AssetDatabase.SaveAssets();
 
-            // B1 & B5. Интерактивная область карты (MapViewport: 1920x1030 с маской отсечения)
-            // Создаем первым дочерним элементом канваса, чтобы фон и карта были снизу
-            var viewportGo = CreateTopLeftUI("MapViewport", parent, new Vector2(1920, 1030), new Vector2(0, 50), Color.clear);
+            // B1 & B5. Интерактивная область карты (MapViewport: 1920x1080 с маской отсечения)
+            var viewportGo = CreateTopLeftUI("MapViewport", parent, new Vector2(1920, 1080), Vector2.zero, Color.clear);
             viewportGo.GetComponent<Image>().raycastTarget = true;
             viewportGo.AddComponent<RectMask2D>();
 
@@ -926,22 +1060,35 @@ namespace GreenShop.EditorTools
             contentRt.anchorMin = new Vector2(0.5f, 0.5f);
             contentRt.anchorMax = new Vector2(0.5f, 0.5f);
             contentRt.pivot = new Vector2(0.5f, 0.5f);
-            contentRt.sizeDelta = new Vector2(1920f, 1030f);
+            contentRt.sizeDelta = new Vector2(1920f, 1080f);
             contentRt.anchoredPosition = Vector2.zero;
 
-            // Трёхцветный фон по Figma (РОСТ: зелёный #3F7C41, УЮТ: серый #BDBDBD, ТОРГОВЛЯ: жёлтый #EAE55A)
+            // Отключаем старую плоскую заливку (компонент оставлен для совместимости)
             var bgGraphic = contentGo.GetComponent<TreeBackgroundGraphic>();
             bgGraphic.raycastTarget = false;
             bgGraphic.SetStyle(style);
+            bgGraphic.enabled = false;
+
+            // Послойные пастельные фоны и паттерны 3 секторов из Figma + внутренние деревянные перегородки
+            var bgLayers = CreateTopLeftUI("BackgroundLayers", contentGo.transform, new Vector2(1920, 1080), Vector2.zero, Color.clear);
+            bgLayers.GetComponent<Image>().raycastTarget = false;
+            CreateShopLayer("Bg_Cozy", bgLayers.transform, Vector2.zero, new Vector2(1920, 1080), cozyBgSprite);
+            CreateShopLayer("Bg_CozyPattern", bgLayers.transform, new Vector2(604, 0), new Vector2(1316, 1027), cozyPatternSprite);
+            CreateShopLayer("Bg_Growth", bgLayers.transform, Vector2.zero, new Vector2(845, 1080), growthBgSprite);
+            CreateShopLayer("Bg_GrowthPattern", bgLayers.transform, Vector2.zero, new Vector2(845, 1080), growthPatternSprite);
+            CreateShopLayer("Bg_Trade", bgLayers.transform, new Vector2(847, 0), new Vector2(1073, 1080), tradeBgSprite);
+            CreateShopLayer("Bg_TradePattern", bgLayers.transform, new Vector2(847, 0), new Vector2(1073, 1080), tradePatternSprite);
+            CreateShopLayer("Bg_InnerDividers", bgLayers.transform, new Vector2(598, 0), new Vector2(1322, 1080), innerDividersSprite);
 
             // Подписи регионов и центральная заглушка «В разработке» в УЮТ
-            var lblGrowth = CreateTopLeftText("Label_Growth", contentGo.transform, new Vector2(180, 44), new Vector2(20f, 965f), "РОСТ", 24, FontStyles.Bold, Color.black);
+            var brownText = new Color(0.29f, 0.19f, 0.11f, 1f);
+            var lblGrowth = CreateTopLeftText("Label_Growth", contentGo.transform, new Vector2(180, 44), new Vector2(44f, 1002f), "РОСТ", 24, FontStyles.Bold, brownText);
             lblGrowth.raycastTarget = false;
-            var lblComfort = CreateTopLeftText("Label_Comfort", contentGo.transform, new Vector2(180, 44), new Vector2(1030f, 595f), "УЮТ", 24, FontStyles.Bold, Color.black);
+            var lblComfort = CreateTopLeftText("Label_Comfort", contentGo.transform, new Vector2(180, 44), new Vector2(1030f, 610f), "УЮТ", 24, FontStyles.Bold, brownText);
             lblComfort.raycastTarget = false;
-            var lblTrade = CreateTopLeftText("Label_Trade", contentGo.transform, new Vector2(220, 44), new Vector2(1690f, 965f), "ТОРГОВЛЯ", 24, FontStyles.Bold, Color.black);
+            var lblTrade = CreateTopLeftText("Label_Trade", contentGo.transform, new Vector2(220, 44), new Vector2(1660f, 1002f), "ТОРГОВЛЯ", 24, FontStyles.Bold, brownText);
             lblTrade.raycastTarget = false;
-            var lblInDev = CreateTopLeftText("Label_ComfortInDev", contentGo.transform, new Vector2(520, 110), new Vector2(770f, 340f), "В разработке", 64, FontStyles.Normal, Color.black);
+            var lblInDev = CreateTopLeftText("Label_ComfortInDev", contentGo.transform, new Vector2(520, 110), new Vector2(760f, 390f), "В разработке", 56, FontStyles.Bold, new Color(0.32f, 0.21f, 0.12f, 0.88f));
             lblInDev.raycastTarget = false;
 
             // Контейнер линий связей (рендерится под узлами)
@@ -965,10 +1112,20 @@ namespace GreenShop.EditorTools
             // B4. Тултип (плашка 263x115 с хвостиком)
             var tooltip = CreateTooltipUI(contentGo.transform, style, tooltipPanelSprite, frameRectSprite, tooltipPointerSprite, coinIconSprite);
 
-            // B1. Верхняя полоса на всю ширину (1920x50, y=0..50) с деревянной стрелкой из Figma (▲)
+            // B1. Непрозрачная подложка (Rectangle 72) + текстурированная плашка (Mask group) + внешняя рамка
+            var topHeaderSolid = CreateTopLeftUI("TopWoodBarBase", parent, new Vector2(1920, 134), Vector2.zero, Color.white, topBarBaseSprite);
+            topHeaderSolid.GetComponent<Image>().raycastTarget = false;
+
+            var topHeaderBg = CreateTopLeftUI("TopWoodBar", parent, new Vector2(1920, 134), Vector2.zero, Color.white, topBarBgSprite);
+            topHeaderBg.GetComponent<Image>().raycastTarget = false;
+
+            var outerFrameGo = CreateTopLeftUI("OuterWoodFrame", parent, new Vector2(1920, 1080), Vector2.zero, Color.white, outerFrameSprite);
+            outerFrameGo.GetComponent<Image>().raycastTarget = false;
+
+            // Кнопка возврата в Торговый зал (по центру вверху на деревянной плашке)
             var arrowLeftFigma = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/Nav/nav_arrow_left.png");
-            var topBarGo = CreateTopLeftUI("Btn_UpgradesToShop", parent, new Vector2(1920, 50), Vector2.zero, new Color(0.35f, 0.24f, 0.16f, 1f));
-            var arrowIcon = CreateCenteredUI("ArrowIcon", topBarGo.transform, new Vector2(44, 70), Vector2.zero, Color.white, arrowLeftFigma ?? arrowUpSprite);
+            var topBarGo = CreateTopLeftUI("Btn_UpgradesToShop", parent, new Vector2(160, 74), new Vector2(880, 18), Color.clear);
+            var arrowIcon = CreateCenteredUI("ArrowIcon", topBarGo.transform, new Vector2(54, 86), Vector2.zero, Color.white, arrowLeftFigma ?? arrowUpSprite);
             var arrowIconImg = arrowIcon.GetComponent<Image>();
             arrowIconImg.preserveAspect = true;
             arrowIconImg.raycastTarget = false;
@@ -978,35 +1135,28 @@ namespace GreenShop.EditorTools
             }
 
             var topBtn = topBarGo.AddComponent<Button>();
+            topBtn.targetGraphic = arrowIconImg;
             var edgeNav = topBarGo.AddComponent<EdgeButton>();
             var soEdge = new SerializedObject(edgeNav);
             soEdge.FindProperty("arrowIcon").objectReferenceValue = arrowIconImg;
-            soEdge.FindProperty("normalColor").colorValue = new Color(0.35f, 0.24f, 0.16f, 1f);
-            soEdge.FindProperty("hoverColor").colorValue = new Color(0.45f, 0.31f, 0.21f, 1f);
-            soEdge.FindProperty("pressedColor").colorValue = new Color(0.28f, 0.19f, 0.12f, 1f);
+            soEdge.FindProperty("normalColor").colorValue = Color.clear;
+            soEdge.FindProperty("hoverColor").colorValue = new Color(1f, 1f, 1f, 0.12f);
+            soEdge.FindProperty("pressedColor").colorValue = new Color(0f, 0f, 0f, 0.12f);
             soEdge.ApplyModifiedProperties();
 
-            // B1. Счётчик монет в левом верхнем углу под полосой (24, 65): крупное число + жёлтая монета
-            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(320, 44), new Vector2(24, 65), Color.clear);
+            // B1. Счётчик монет в Улучшениях на такой же тёмной деревянной плашке (идентично Торговому залу и Оранжерее)
+            var coinsHudGo = CreateTopLeftUI("CoinsHUD", parent, new Vector2(164, 46), new Vector2(24, 22), new Color(0.28f, 0.18f, 0.11f, 0.90f), tooltipPanelSprite, Image.Type.Sliced);
             coinsHudGo.GetComponent<Image>().raycastTarget = false;
-            var hlg = coinsHudGo.AddComponent<HorizontalLayoutGroup>();
-            hlg.childAlignment = TextAnchor.MiddleLeft;
-            hlg.spacing = 10f;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = false;
-            hlg.childForceExpandWidth = false;
-            hlg.childForceExpandHeight = false;
-
-            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(70, 40), Vector2.zero, "15", 34, FontStyles.Bold, Color.black, TextAlignmentOptions.MidlineLeft);
-            coinsLabel.raycastTarget = false;
-            var csf = coinsLabel.gameObject.AddComponent<ContentSizeFitter>();
-            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(36, 36), Vector2.zero, Color.white, coinIconSprite);
+            var upHudOutline = coinsHudGo.AddComponent<Outline>();
+            upHudOutline.effectColor = new Color(0.15f, 0.09f, 0.05f, 0.95f);
+            upHudOutline.effectDistance = new Vector2(2f, -2f);
+            var upHudShadow = coinsHudGo.AddComponent<Shadow>();
+            upHudShadow.effectColor = new Color(0f, 0f, 0f, 0.28f);
+            upHudShadow.effectDistance = new Vector2(0f, -3f);
+            var coinIconGo = CreateTopLeftUI("CoinIcon", coinsHudGo.transform, new Vector2(30, 30), new Vector2(12, 8), Color.white, coinIconSprite);
             coinIconGo.GetComponent<Image>().raycastTarget = false;
-            var coinLe = coinIconGo.AddComponent<LayoutElement>();
-            coinLe.preferredWidth = 36f;
-            coinLe.preferredHeight = 36f;
+            var coinsLabel = CreateTopLeftText("UpgradeCoins", coinsHudGo.transform, new Vector2(106, 46), new Vector2(50, 0), "15", 28, FontStyles.Bold, new Color(0.99f, 0.84f, 0.30f), TextAlignmentOptions.MidlineLeft);
+            coinsLabel.raycastTarget = false;
 
             // Плавающий текст обратной связи (Feedback)
             var feedbackLabel = CreateTopLeftText("FloatingFeedback", parent, new Vector2(800, 50), new Vector2(560, 480), string.Empty, 24, FontStyles.Bold, new Color(1f, 0.85f, 0.35f));
@@ -1023,8 +1173,8 @@ namespace GreenShop.EditorTools
             foreach (var nodeData in nodesList)
             {
                 bool isTrade = nodeData.branch == TreeBranch.Trade;
-                var purchasedIcon = isTrade ? tradeBagSprite : flowerPotSprite;
-                var grayIcon = isTrade ? tradeBagGraySprite : flowerGraySprite;
+                var purchasedIcon = isTrade ? tradeActiveSprite : growthActiveSprite;
+                var grayIcon = isTrade ? tradeLockedSprite : growthLockedSprite;
                 var view = CreateNodeUI(nodesContainer.transform, nodeData, style, circleSprite, circleOutlineSprite, availableRingSprite, purchasedIcon, grayIcon, lockIconSprite);
                 mapView.RegisterNode(view);
                 nodeViews[nodeData.id] = view;
@@ -1067,7 +1217,7 @@ namespace GreenShop.EditorTools
         {
             var list = new List<TreeNodeData>();
 
-            // Корень: внизу по центру границы РОСТ / УЮТ / ТОРГОВЛЯ (Figma 156:1153)
+            // Корень: внизу по центру границы РОСТ / УЮТ / ТОРГОВЛЯ в точке схождения перегородок
             list.Add(new TreeNodeData
             {
                 id = "root",
@@ -1075,12 +1225,11 @@ namespace GreenShop.EditorTools
                 description = "Центр вашего цветочного бизнеса.",
                 cost = 0,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.447f, 1.00f),
+                mapPosition = new Vector2(0.441f, 0.990f),
                 isPlaceholder = false
             });
 
-            // ВЕТКА «РОСТ» по Figma 156:1143 + Диздок3 (6.7):
-            // снизу-слева 2 уровня удобрений, по центру грядки, справа-сверху 2 узла Селекции, в соединении автополив.
+            // ВЕТКА «РОСТ» (выровнена по центру зелёной трапеции с отступом >= 160 px от границы с УЮТ — Этап 7.6):
             list.Add(new TreeNodeData
             {
                 id = "new_bed",
@@ -1089,7 +1238,7 @@ namespace GreenShop.EditorTools
                 cost = 20,
                 levelCosts = new List<int> { 20, 65, 180, 420, 950, 2100, 4500 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.315f, 0.810f),
+                mapPosition = new Vector2(0.215f, 0.760f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1101,7 +1250,7 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Лаванды и заказы покупателей.",
                 cost = 40,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.392f, 0.730f),
+                mapPosition = new Vector2(0.285f, 0.700f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1113,19 +1262,7 @@ namespace GreenShop.EditorTools
                 description = "Разблокирует посадку Подсолнуха и заказы покупателей.",
                 cost = 180,
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.355f, 0.560f),
-                prerequisiteIds = new List<string> { "seed_lavender" },
-                isPlaceholder = false
-            });
-
-            list.Add(new TreeNodeData
-            {
-                id = "drip_irrigation",
-                title = "Капельный полив",
-                description = "Автополив: растения не встают на паузу при запросе воды.",
-                cost = 300,
-                branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.275f, 0.675f),
+                mapPosition = new Vector2(0.215f, 0.540f),
                 prerequisiteIds = new List<string> { "seed_lavender" },
                 isPlaceholder = false
             });
@@ -1143,7 +1280,7 @@ namespace GreenShop.EditorTools
                     "Уровень 2 (Стимулятор корней): срез времени удобрением до 35%."
                 },
                 branch = TreeBranch.Growth,
-                mapPosition = new Vector2(0.220f, 0.895f),
+                mapPosition = new Vector2(0.145f, 0.880f),
                 prerequisiteIds = new List<string> { "root" },
                 isPlaceholder = false
             });
@@ -1210,7 +1347,7 @@ namespace GreenShop.EditorTools
         private static UpgradeNodeView CreateNodeUI(Transform parent, TreeNodeData data, TreeStyle style, Sprite circleSprite, Sprite circleOutlineSprite, Sprite ringSprite, Sprite purchasedIconSprite, Sprite grayIconSprite, Sprite lockSprite)
         {
             bool isRoot = data.id == "root";
-            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 96f) : (style != null ? style.nodeDiameter : 90f);
+            float diameter = isRoot ? (style != null ? style.rootNodeDiameter : 94f) : (style != null ? style.nodeDiameter : 94f);
 
             var nodeGo = new GameObject($"Node_{data.id}", typeof(RectTransform), typeof(Image));
             nodeGo.transform.SetParent(parent, false);
@@ -1220,14 +1357,15 @@ namespace GreenShop.EditorTools
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(diameter, diameter);
-            rt.anchoredPosition = new Vector2(data.mapPosition.x * 1920f, -data.mapPosition.y * 1030f);
+            rt.anchoredPosition = new Vector2(data.mapPosition.x * 1920f, -data.mapPosition.y * 1080f);
 
             var bgImg = nodeGo.GetComponent<Image>();
-            bgImg.sprite = circleSprite;
-            bgImg.color = style != null ? style.lockedNodeBgColor : new Color(0.46f, 0.46f, 0.46f, 1f);
+            bgImg.sprite = isRoot ? (style != null ? style.rootNodeSprite : circleSprite) : grayIconSprite;
+            bgImg.preserveAspect = true;
+            bgImg.color = Color.white;
             bgImg.raycastTarget = true;
 
-            // 1.5 Сегментированное кольцо для многоуровневых узлов (или простое кольцо Available для одноуровневых)
+            // 1.5 Сегментированное кольцо для многоуровневых узлов (подогнано под 94 px)
             var segmentImages = new List<Image>();
             if (!isRoot && data.MaxLevel > 1)
             {
@@ -1238,7 +1376,7 @@ namespace GreenShop.EditorTools
 
                 for (int i = 0; i < segCount; i++)
                 {
-                    var segGo = CreateCenteredUI($"LevelSeg_{i}", nodeGo.transform, new Vector2(diameter + 10f, diameter + 10f), Vector2.zero, new Color(0.16f, 0.16f, 0.16f, 0.95f), circleOutlineSprite);
+                    var segGo = CreateCenteredUI($"LevelSeg_{i}", nodeGo.transform, new Vector2(diameter + 14f, diameter + 14f), Vector2.zero, new Color(0.28f, 0.20f, 0.14f, 0.90f), circleOutlineSprite);
                     var segImg = segGo.GetComponent<Image>();
                     segImg.type = Image.Type.Filled;
                     segImg.fillMethod = Image.FillMethod.Radial360;
@@ -1251,27 +1389,18 @@ namespace GreenShop.EditorTools
                 }
             }
 
-            // 2. Зелёное контурное кольцо (Available — для одноуровневых узлов)
-            var ringGo = CreateCenteredUI("RingAvailable", nodeGo.transform, new Vector2(diameter + 8f, diameter + 8f), Vector2.zero, Color.white, ringSprite);
+            // 2. Зелёное контурное кольцо (Available — подсвечивает доступный узел)
+            var ringGo = CreateCenteredUI("RingAvailable", nodeGo.transform, new Vector2(diameter + 12f, diameter + 12f), Vector2.zero, Color.white, ringSprite);
             var ringImg = ringGo.GetComponent<Image>();
             ringImg.raycastTarget = false;
             ringGo.SetActive(false);
 
-            // 3. Круглая маска для иконки Figma внутри узла
-            var maskGo = CreateCenteredUI("IconMask", nodeGo.transform, new Vector2(diameter - 4f, diameter - 4f), Vector2.zero, Color.white, circleSprite);
-            maskGo.GetComponent<Image>().raycastTarget = false;
-            var maskComp = maskGo.AddComponent<Mask>();
-            maskComp.showMaskGraphic = false;
-
-            var iconGo = CreateCenteredUI("Icon", maskGo.transform, new Vector2(diameter, diameter), Vector2.zero, Color.white, grayIconSprite);
+            // 3. Резервная иконка (скрыта при использовании цельных 94x94 спрайтов Figma)
+            var iconGo = CreateCenteredUI("Icon", nodeGo.transform, new Vector2(diameter, diameter), Vector2.zero, Color.white, grayIconSprite);
             var iconImg = iconGo.GetComponent<Image>();
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
-            maskGo.SetActive(!isRoot);
-
-            // Чёрный контур вокруг круга (как в Figma)
-            var borderGo = CreateCenteredUI("BorderOutline", nodeGo.transform, new Vector2(diameter, diameter), Vector2.zero, new Color(0.10f, 0.10f, 0.10f, 1f), circleOutlineSprite);
-            borderGo.GetComponent<Image>().raycastTarget = false;
+            iconGo.SetActive(false);
 
             // 4. Замок для заблокированных (резерв)
             var lockGo = CreateCenteredUI("LockIcon", nodeGo.transform, new Vector2(24, 24), Vector2.zero, new Color(0.7f, 0.7f, 0.7f, 0.9f), lockSprite);
@@ -1744,6 +1873,223 @@ namespace GreenShop.EditorTools
 
             seasonUi.SetupReferences(gameConfig, finishBtn, btnImg, btnTmp, modalGo, statsCoinsTmp, statsSoldTmp, contBtn, restBtn);
             EditorUtility.SetDirty(seasonUi);
+        }
+
+        private static AudioConfig CreateOrUpdateAudioConfig()
+        {
+            const string AudioConfigPath = "Assets/Data/AudioConfig.asset";
+            var cfg = AssetDatabase.LoadAssetAtPath<AudioConfig>(AudioConfigPath);
+            if (cfg == null)
+            {
+                cfg = ScriptableObject.CreateInstance<AudioConfig>();
+                AssetDatabase.CreateAsset(cfg, AudioConfigPath);
+            }
+
+            var so = new SerializedObject(cfg);
+            so.FindProperty("bgmMain").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm_main.mp3");
+            so.FindProperty("bgmVolume").floatValue = 0.30f;
+            so.FindProperty("sfxVolume").floatValue = 0.85f;
+            so.FindProperty("buttonVolumeScale").floatValue = 0.72f;
+            so.FindProperty("pitchMin").floatValue = 0.96f;
+            so.FindProperty("pitchMax").floatValue = 1.04f;
+            so.FindProperty("bigSaleThreshold").intValue = 30;
+            so.FindProperty("sfxPlant").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_plant.ogg");
+            so.FindProperty("sfxWater").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_water.ogg");
+            so.FindProperty("sfxFertilize").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_fertilize.wav");
+            so.FindProperty("sfxHarvest").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_harvest.wav");
+            so.FindProperty("sfxPickWateringCan").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_pick_watering_can.wav");
+            so.FindProperty("sfxPickPack").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_pick_pack.wav");
+            so.FindProperty("sfxCoinsSmall").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_coins_small.ogg");
+            so.FindProperty("sfxCoinsBig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_coins_big.ogg");
+            so.FindProperty("sfxUpgrade").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_upgrade.ogg");
+            so.FindProperty("sfxButton").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/button_click.mp3");
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(cfg);
+            AssetDatabase.SaveAssets();
+            return cfg;
+        }
+
+        private static void BuildMuteAudioHUD(Transform canvasTransform, AudioManager audioMgr, AudioConfig audioConfig)
+        {
+            var oldMute = canvasTransform.Find("Btn_MuteAudio");
+            if (oldMute != null) Object.DestroyImmediate(oldMute.gameObject);
+            var oldSlider = canvasTransform.Find("VolumeSlider");
+            if (oldSlider != null) Object.DestroyImmediate(oldSlider.gameObject);
+
+            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png");
+            var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/circle_white.png");
+            var btnGo = new GameObject("Btn_MuteAudio", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(canvasTransform, false);
+            var btnRt = btnGo.GetComponent<RectTransform>();
+            btnRt.anchorMin = new Vector2(1f, 1f);
+            btnRt.anchorMax = new Vector2(1f, 1f);
+            btnRt.pivot = new Vector2(1f, 1f);
+            btnRt.anchoredPosition = new Vector2(-264f, -20f);
+            btnRt.sizeDelta = new Vector2(124f, 46f);
+
+            var btnImg = btnGo.GetComponent<Image>();
+            if (panelSprite != null)
+            {
+                btnImg.sprite = panelSprite;
+                btnImg.type = Image.Type.Sliced;
+            }
+            btnImg.color = new Color(0.95f, 0.90f, 0.78f, 0.96f);
+
+            var outline = btnGo.AddComponent<Outline>();
+            outline.effectColor = new Color(0.42f, 0.28f, 0.16f, 1f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            var muteBtn = btnGo.GetComponent<Button>();
+            muteBtn.targetGraphic = btnImg;
+
+            var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            lblGo.transform.SetParent(btnGo.transform, false);
+            var lblRt = lblGo.GetComponent<RectTransform>();
+            lblRt.anchorMin = Vector2.zero;
+            lblRt.anchorMax = Vector2.one;
+            lblRt.offsetMin = Vector2.zero;
+            lblRt.offsetMax = Vector2.zero;
+            var lblTmp = lblGo.GetComponent<TextMeshProUGUI>();
+            lblTmp.text = "Звук: Вкл";
+            lblTmp.fontSize = 17f;
+            lblTmp.fontStyle = FontStyles.Bold;
+            lblTmp.alignment = TextAlignmentOptions.Center;
+            lblTmp.color = new Color(0.24f, 0.16f, 0.09f, 1f);
+
+            // Ползунок громкости слева от Btn_MuteAudio (в единой бежево-коричневой палитре)
+            var sliderGo = new GameObject("VolumeSlider", typeof(RectTransform), typeof(Slider));
+            sliderGo.transform.SetParent(canvasTransform, false);
+            var sRt = sliderGo.GetComponent<RectTransform>();
+            sRt.anchorMin = new Vector2(1f, 1f);
+            sRt.anchorMax = new Vector2(1f, 1f);
+            sRt.pivot = new Vector2(1f, 1f);
+            sRt.anchoredPosition = new Vector2(-398f, -31f);
+            sRt.sizeDelta = new Vector2(120f, 24f);
+
+            var bgGo = new GameObject("Background", typeof(RectTransform), typeof(Image));
+            bgGo.transform.SetParent(sliderGo.transform, false);
+            var bgRt = bgGo.GetComponent<RectTransform>();
+            bgRt.anchorMin = new Vector2(0f, 0.25f);
+            bgRt.anchorMax = new Vector2(1f, 0.75f);
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            var bgImg = bgGo.GetComponent<Image>();
+            if (panelSprite != null) { bgImg.sprite = panelSprite; bgImg.type = Image.Type.Sliced; }
+            bgImg.color = new Color(0.36f, 0.25f, 0.16f, 0.92f);
+
+            var fillAreaGo = new GameObject("Fill Area", typeof(RectTransform));
+            fillAreaGo.transform.SetParent(sliderGo.transform, false);
+            var faRt = fillAreaGo.GetComponent<RectTransform>();
+            faRt.anchorMin = new Vector2(0f, 0.25f);
+            faRt.anchorMax = new Vector2(1f, 0.75f);
+            faRt.offsetMin = new Vector2(4f, 0f);
+            faRt.offsetMax = new Vector2(-4f, 0f);
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillGo.transform.SetParent(fillAreaGo.transform, false);
+            var fRt = fillGo.GetComponent<RectTransform>();
+            fRt.anchorMin = Vector2.zero;
+            fRt.anchorMax = Vector2.one;
+            fRt.offsetMin = Vector2.zero;
+            fRt.offsetMax = Vector2.zero;
+            var fillImg = fillGo.GetComponent<Image>();
+            fillImg.color = new Color(0.86f, 0.71f, 0.36f, 1f);
+
+            var handleAreaGo = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleAreaGo.transform.SetParent(sliderGo.transform, false);
+            var haRt = handleAreaGo.GetComponent<RectTransform>();
+            haRt.anchorMin = Vector2.zero;
+            haRt.anchorMax = Vector2.one;
+            haRt.offsetMin = new Vector2(8f, 0f);
+            haRt.offsetMax = new Vector2(-8f, 0f);
+
+            var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handleGo.transform.SetParent(handleAreaGo.transform, false);
+            var hRt = handleGo.GetComponent<RectTransform>();
+            hRt.sizeDelta = new Vector2(18f, 18f);
+            var handleImg = handleGo.GetComponent<Image>();
+            if (circleSprite != null) handleImg.sprite = circleSprite;
+            handleImg.color = new Color(0.96f, 0.91f, 0.80f, 1f);
+            var hOut = handleGo.AddComponent<Outline>();
+            hOut.effectColor = new Color(0.36f, 0.24f, 0.14f, 1f);
+            hOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var volSlider = sliderGo.GetComponent<Slider>();
+            volSlider.fillRect = fRt;
+            volSlider.handleRect = hRt;
+            volSlider.targetGraphic = handleImg;
+            volSlider.minValue = 0f;
+            volSlider.maxValue = 1f;
+            volSlider.value = 1f;
+
+            if (audioMgr != null)
+            {
+                audioMgr.SetupReferences(audioConfig, muteBtn, btnImg, lblTmp, volSlider);
+                EditorUtility.SetDirty(audioMgr);
+            }
+        }
+
+        private static void BuildSoftlockAdvanceHUD(Transform canvasTransform, PlantDatabase plantDb)
+        {
+            var oldBtn = canvasTransform.Find("Btn_SeedAdvance");
+            if (oldBtn != null) Object.DestroyImmediate(oldBtn.gameObject);
+            var oldDebt = canvasTransform.Find("SeedDebtBadge");
+            if (oldDebt != null) Object.DestroyImmediate(oldDebt.gameObject);
+
+            var softlockUi = canvasTransform.GetComponent<SoftlockAdvanceUI>();
+            if (softlockUi == null)
+            {
+                softlockUi = canvasTransform.gameObject.AddComponent<SoftlockAdvanceUI>();
+            }
+
+            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Figma/UI/tooltip_panel.png");
+
+            // Кнопка «Аванс (+X)» справа от счётчика монет
+            var advGo = new GameObject("Btn_SeedAdvance", typeof(RectTransform), typeof(Image), typeof(Button));
+            advGo.transform.SetParent(canvasTransform, false);
+            var advRt = advGo.GetComponent<RectTransform>();
+            advRt.anchorMin = new Vector2(0f, 1f);
+            advRt.anchorMax = new Vector2(0f, 1f);
+            advRt.pivot = new Vector2(0f, 1f);
+            advRt.anchoredPosition = new Vector2(196f, -20f);
+            advRt.sizeDelta = new Vector2(186f, 44f);
+
+            var advImg = advGo.GetComponent<Image>();
+            if (panelSprite != null) { advImg.sprite = panelSprite; advImg.type = Image.Type.Sliced; }
+            advImg.color = new Color(0.97f, 0.88f, 0.62f, 0.98f);
+            var advOut = advGo.AddComponent<Outline>();
+            advOut.effectColor = new Color(0.45f, 0.30f, 0.16f, 1f);
+            advOut.effectDistance = new Vector2(2f, -2f);
+
+            var advBtn = advGo.GetComponent<Button>();
+            advBtn.targetGraphic = advImg;
+
+            var advLbl = CreateCenteredText("Label", advGo.transform, new Vector2(176f, 36f), Vector2.zero, "Аванс (+5)", 17f, FontStyles.Bold, new Color(0.24f, 0.16f, 0.09f, 1f));
+            advGo.SetActive(false);
+
+            // Бейдж активного долга «Долг: -N»
+            var debtGo = new GameObject("SeedDebtBadge", typeof(RectTransform), typeof(Image));
+            debtGo.transform.SetParent(canvasTransform, false);
+            var dRt = debtGo.GetComponent<RectTransform>();
+            dRt.anchorMin = new Vector2(0f, 1f);
+            dRt.anchorMax = new Vector2(0f, 1f);
+            dRt.pivot = new Vector2(0f, 1f);
+            dRt.anchoredPosition = new Vector2(394f, -20f);
+            dRt.sizeDelta = new Vector2(138f, 44f);
+
+            var debtImg = debtGo.GetComponent<Image>();
+            if (panelSprite != null) { debtImg.sprite = panelSprite; debtImg.type = Image.Type.Sliced; }
+            debtImg.color = new Color(0.95f, 0.87f, 0.83f, 0.95f);
+            debtImg.raycastTarget = false;
+            var dOut = debtGo.AddComponent<Outline>();
+            dOut.effectColor = new Color(0.62f, 0.28f, 0.24f, 1f);
+            dOut.effectDistance = new Vector2(2f, -2f);
+
+            var debtLbl = CreateCenteredText("Label", debtGo.transform, new Vector2(128f, 36f), Vector2.zero, "Долг: -2", 16f, FontStyles.Bold, new Color(0.65f, 0.20f, 0.18f, 1f));
+            debtGo.SetActive(false);
+
+            softlockUi.SetupReferences(plantDb, advBtn, advLbl, debtGo, debtLbl);
+            EditorUtility.SetDirty(softlockUi);
         }
 
         private static void DestroyIfExists(string name)

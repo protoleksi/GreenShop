@@ -53,11 +53,13 @@
 
 ### 3.1. Общая конфигурация и баланс (`GameConfig`, `GameManager`)
 * **`GameConfig.asset`** (`Assets/Data/GameConfig.asset`): хранит `startingCoins = 15`, `autoSaveThrottleSeconds = 1.0f`, `winCoinsThreshold = 3000`.
-* **`GameManager.cs`**: управляет текущим балансом `Coins`, счётчиком проданных цветов `TotalSoldFlowers`, хранит `PendingSaveData` до инициализации сцен и предоставляет `CaptureSaveData()` / `ApplySaveData()`.
+* **`GameManager.cs`**: управляет текущим балансом `Coins`, долгом за аванс `SeedDebt` (`RepaySeedDebtOnSale`), счётчиком проданных цветов `TotalSoldFlowers`, хранит `PendingSaveData` до инициализации сцен и предоставляет `CaptureSaveData()` / `ApplySaveData()`.
+* **`SoftlockAdvanceUI.cs`**: отслеживает реальный софтлок (`Coins < minUnlockedSeedCost`, пустые грядки и пустая витрина), показывает `Btn_SeedAdvance` («Аванс (+X)») и бейдж `SeedDebtBadge` (`Долг: -N`) в HUD.
 
 ### 3.2. Оранжерея (`GreenhouseGrid`, `GridCell`, `GreenhouseConfig`, `GridSynergyEffect`, `TimeBar`)
 * **Сетка 5×5**: на старте открыта ровно 1 центральная клетка `(2, 2)`, остальные 24 закрыты. `UnlockNextCell()` открывает следующие клетки по спирали от центра.
-* **Состояния клетки (`PlantState`)**: `Empty`, `Growing`, `NeedsWater`, `Ripe`. При `UpgradeManager.HasAutoWatering()` («Капельный полив») клетки с `NeedsWater` поливаются автоматически в `GridCell.Update()`.
+* **Состояния клетки (`PlantState`)**: `Empty`, `Growing`, `NeedsWater`, `Ripe`.
+* **Цены на грядке (`GridCell`)**: `CellPrice` отображает цену продажи цветка числом без букв рядом с иконкой монеты; `FertilizerPrice` показывает стоимость удобрения сорта (`PlantData.FertilizerCost`, красным при нехватке монет) только когда в руке инструмент `Fertilizer` (`InteractionController.HandItemChanged`).
 * **Синергии (`GridSynergyEffect` : `ICellEffect`)**: пересчитываются по 4 ортогональным соседям при посадке/сборе:
   * Опыление (`+15%` к скорости роста за каждого соседа другого вида, макс. `+60%`);
   * Плантация `2×2` (`+15%` к цене продажи, не стакается);
@@ -75,21 +77,24 @@
 * **Послойная сцена**: `ShopBackground` -> `ShelfSlots` (до 12 горшков на 4 полках) -> `Customer` -> `ShopForeground` (прилавок, касса, звонок, кот).
 * **Витрина (`ShopInventory`)**: хранит каждый цветок с его индивидуальной `calculatedSellPrice` (с учётом синергий при сборе). Базовая вместимость `6`, расширяется через `extra_shelves` до `9` и `12`.
 * **Покупатели (`CustomerManager`, `CustomerConfig.asset`)**:
-  * Вероятность свободного заказа `?` (`IsAnyFlowerOrder`) — 30%, конкретного сорта из открытых семян — 70%.
+  * Волны покупателей: приходят группами по `waveSize = 3` подряд без паузы (`intraWaveDelay = 0`), затем перерыв `waveCooldown = 13.3` сек (`fast_customers` умножает перерыв на `0.5x`).
+  * Вероятность свободного заказа `?` (`IsAnyFlowerOrder`) — 30%, конкретного сорта из открытых семян — 70%. При свободном заказе `?` (`FindBestAnyFlowerIndex`) выбирается сорт с наибольшим количеством на витрине -> при равенстве более дорогой сорт -> самый дорогой экземпляр.
+  * `OrderBubble` и `ShelfSlots` используют единый спрайт (`GrownSprite ?? Icon`) с цветом `Color.white` без расхождения оттенка горшка.
   * В `CustomerConfig.asset` флаг `patienceEnabled = false` (таймер терпения в MVP отключён, `OrderBubble` скрывает полоску терпения).
   * При нажатии «Отказать» активируется нестакаемый дебафф `-10%` к следующей продаже (`SaleDebuffBadge`), который сбрасывается после продажи.
-  * `fast_customers` ускоряет интервал спавна покупателей (множитель `0.5x`), `auto_seller` автоматически продаёт подходящий цветок каждые 10 сек (`AutoSellerBadge`).
+  * `auto_seller` автоматически продаёт подходящий цветок каждые 10 сек (`AutoSellerBadge`).
 
-### 3.5. Дерево улучшений (`UpgradeMapView`, `UpgradeNodeView`, `UpgradeTooltip`, `TreeBackgroundGraphic`, `UpgradeManager`)
-* **Ветки**: `РОСТ` (`#3F7C41`), `ТОРГОВЛЯ` (`#EAE55A`), заглушка `УЮТ` (`#BDBDBD`, «В разработке»).
+### 3.5. Дерево улучшений (`UpgradeMapView`, `UpgradeNodeView`, `UpgradeTooltip`, `TreeStyle`, `UpgradeManager`)
+* **Ветки и графика Figma (`Assets/Art/Figma/Upgrades/`)**: послойные пастельные фоны с паттернами `РОСТ`, `УЮТ` (розовый сектор с заглушкой «В разработке»), `ТОРГОВЛЯ`, деревянные перегородки, внешняя рамка, верхняя деревянная плашка и медальон `начало`.
+* **Узлы (`94×94 px`)**: рисованные спрайты из `TreeStyle.asset` с различием `Locked` (серый) / `Available` (подсветка `RingAvailable`) / `Purchased` (полный цвет) и сегментированными кольцами для многоуровневых узлов.
 * **Правило разблокировки**: дочерний узел открывается только после **100% покупки** родителя (`IsPurchased(parentId)`).
-* **Визуал уровней**: многоуровневые узлы плавно меняют яркость/насыщенность от серого к финальному цвету пропорционально `currentLevel / MaxLevel`.
-* **Узлы ветки РОСТ**: `new_bed` (7 уровней), `fertilizer_boost` (2 уровня: `150` → 25%, `600` → 35%), `seed_lavender` (`40`), `seed_sunflower` (`180`), `drip_irrigation` (`300`).
+* **Узлы ветки РОСТ**: `new_bed` (7 уровней), `fertilizer_boost` (2 уровня: `150` → 25%, `600` → 35%), `seed_lavender` (`40`), `seed_sunflower` (`180`).
 * **Узлы ветки ТОРГОВЛЯ**: `fast_customers` (`60`), `craft_packaging` (`80`), `extra_shelves` (2 уровня: `60`, `280`), `auto_seller` (`450`).
 
-### 3.6. Сохранения и финал сезона (`SaveSystem`, `SaveData`, `SaveManager`, `SeasonEndUI`)
+### 3.6. Сохранения, аудио и финал сезона (`SaveSystem`, `SaveManager`, `AudioManager`, `SeasonEndUI`)
 * **`SaveSystem.cs`**: WebGL-безопасное сохранение через **`PlayerPrefs`** (ключ `greenshop_save`, `SaveData` v2). Использование `System.IO` / `Application.persistentDataPath` запрещено ради совместимости с WebGL.
 * **`SaveManager.cs`**: автосохранение с троттлингом (`GameConfig.AutoSaveThrottleSeconds`), немедленное сохранение при `OnApplicationPause` / `OnApplicationFocus(false)` / `OnApplicationQuit`, а также `RestartNewGame()` для чистого сброса прогресса.
+* **`AudioManager.cs` / `AudioConfig.asset`**: зацикленный `bgmSource` (с автозапуском при первом пользовательском клике/нажатии для WebGL) и `sfxSource` (`PlayOneShot`, рандомизация `pitch` `0.96–1.04`). Кнопка `Btn_MuteAudio` и ползунок `VolumeSlider` в HUD двусторонне синхронизированы и сохраняют `greenshop_muted` / `greenshop_volume` в `PlayerPrefs`. Все клипы лежат в `Assets/Audio/` под латинскими именами.
 * **`SeasonEndUI.cs`**: кнопка `Btn_FinishSeason` в правом верхнем углу HUD становится активной при `Coins >= GameConfig.WinCoinsThreshold` (3000), открывает модальное окно `SeasonEndModal` («Играть дальше» / «Начать заново»).
 
 ---
@@ -98,5 +103,5 @@
 1. **Ветка**: Активная ветка разработки — `feature/mvp-completion`.
 2. **Запрет несогласованного пуша**: Строго запрещено выполнять `git push` без явного подтверждения пользователя.
 3. **Идентификаторы и конфиги**: Использовать краткие имена (1–3 слова), все числа баланса и пороги хранить в ScriptableObject-конфигах, избегать эмодзи (включая `🪙`) в UI-текстах.
-4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage7TestRunner.RunBuildAndAllTests` (Этап 7 + регрессия 6.5, 4, 5, 6).
+4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage78TestRunner.RunBuildAndAllTests` (Этап 7.8 + регрессия 7.7, 7.6, 7.5, 7, 6.5, 4, 5, 6).
 5. **Актуализация**: Фиксировать прогресс этапов в [PLAN.md](file:///C:/Users/User/UnityProjects/GreenShop/PLAN.md).
