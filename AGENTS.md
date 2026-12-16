@@ -74,7 +74,7 @@
 * `SeedWheelSector` использует `ICanvasRaycastFilter` для точного попадания в границы сектора.
 
 ### 3.4. Торговый зал и витрина (`ShopInventory`, `ShelfSlots`, `Customer`, `CustomerConfig`, `OrderBubble`, `CounterButtons`, `CustomerManager`)
-* **Послойная сцена**: `ShopBackground` -> `ShelfSlots` (до 12 горшков на 4 полках) -> `Customer` -> `ShopForeground` (прилавок, касса, звонок, кот).
+* **Послойная сцена**: `ShopBackground` -> `ShelfSlots` (до 12 горшков на 4 полках) -> `Customer` -> `ShopForeground` (прилавок, касса, звонок, интерактивный кот `ShopCatInteractable` с мурчанием `sfx_cat_purr` и кулдауном 10 сек).
 * **Витрина (`ShopInventory`)**: хранит каждый цветок с его индивидуальной `calculatedSellPrice` (с учётом синергий при сборе). Базовая вместимость `6`, расширяется через `extra_shelves` до `9` и `12`.
 * **Покупатели (`CustomerManager`, `CustomerConfig.asset`)**:
   * Волны покупателей: приходят группами по `waveSize = 3` подряд без паузы (`intraWaveDelay = 0`), затем перерыв `waveCooldown = 13.3` сек (`fast_customers` умножает перерыв на `0.5x`).
@@ -103,5 +103,5 @@
 1. **Ветка**: Активная ветка разработки — `feature/mvp-completion`.
 2. **Запрет несогласованного пуша**: Строго запрещено выполнять `git push` без явного подтверждения пользователя.
 3. **Идентификаторы и конфиги**: Использовать краткие имена (1–3 слова), все числа баланса и пороги хранить в ScriptableObject-конфигах, избегать эмодзи (включая `🪙`) в UI-текстах.
-4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage78TestRunner.RunBuildAndAllTests` (Этап 7.8 + регрессия 7.7, 7.6, 7.5, 7, 6.5, 4, 5, 6).
+4. **Автотесты**: Сборка сцены `GreenShop.EditorTools.CoreSceneBuilder.BuildCoreGameScene`, полный прогон `GreenShop.EditorTools.Stage79TestRunner.RunBuildAndAllTests` (Этап 7.9 + регрессия 7.8, 7.7, 7.6, 7.5, 7, 6.5, 4, 5, 6).
 5. **Актуализация**: Фиксировать прогресс этапов в [PLAN.md](file:///C:/Users/User/UnityProjects/GreenShop/PLAN.md).
