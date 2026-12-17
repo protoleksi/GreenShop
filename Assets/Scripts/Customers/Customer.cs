@@ -17,6 +17,14 @@ namespace GreenShop
     /// </summary>
     public class Customer : MonoBehaviour
     {
+        private enum DeparturePhase
+        {
+            None,
+            HappyHop,
+            Turn,
+            Walking
+        }
+
         [Header("Визуализация")]
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private UnityEngine.UI.Image customerImage;
@@ -41,6 +49,10 @@ namespace GreenShop
         private float stepPhase;
         private float fadeElapsed;
         private float hopElapsed;
+        private float flipElapsed;
+        private float facingMultiplier = 1f;
+        private DeparturePhase departurePhase;
+        private RectTransform orderBubbleRect;
 
         public CustomerState State => state;
         public bool IsAtCounter => state == CustomerState.WaitingAtCounter;
@@ -60,6 +72,8 @@ namespace GreenShop
                 spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             }
 
+            OrderBubble orderBubble = FindAnyObjectByType<OrderBubble>(FindObjectsInactive.Include);
+            orderBubbleRect = orderBubble != null ? orderBubble.transform as RectTransform : null;
             fallbackSprite = customerImage != null ? customerImage.sprite : spriteRenderer != null ? spriteRenderer.sprite : null;
             ApplyVisualLayout();
             visualBasePosition = visualRoot.localPosition;
@@ -111,6 +125,9 @@ namespace GreenShop
             stepPhase = 0f;
             fadeElapsed = 0f;
             hopElapsed = 0f;
+            flipElapsed = 0f;
+            departurePhase = DeparturePhase.None;
+            SetFacingMultiplier(1f);
             isHappy = false;
             gameObject.SetActive(true);
             ApplyNextLook();
@@ -126,6 +143,10 @@ namespace GreenShop
             state = CustomerState.Leaving;
             currentSpeed = 0f;
             hopElapsed = 0f;
+            flipElapsed = 0f;
+            departurePhase = happy && config != null && config.HopDuration > 0f
+                ? DeparturePhase.HappyHop
+                : DeparturePhase.Turn;
         }
 
         private void Update()
@@ -134,7 +155,12 @@ namespace GreenShop
             Vector3 direction = Vector3.zero;
             float distanceMoved = 0f;
 
-            if (state == CustomerState.WalkingToCounter || state == CustomerState.Leaving)
+            bool preparingDeparture = state == CustomerState.Leaving && departurePhase != DeparturePhase.Walking;
+            if (preparingDeparture)
+            {
+                UpdateDeparturePhase(deltaTime);
+            }
+            else if (state == CustomerState.WalkingToCounter || state == CustomerState.Leaving)
             {
                 Vector3 toTarget = targetPosition - transform.position;
                 float distance = toTarget.magnitude;
@@ -151,19 +177,6 @@ namespace GreenShop
                 {
                     stepPhase += distanceMoved / strideLength;
                 }
-
-                if (state == CustomerState.Leaving && isHappy)
-                {
-                    hopElapsed += deltaTime;
-                }
-
-                float remainingDistance = Vector3.Distance(transform.position, targetPosition);
-                UpdateOpacity(deltaTime, remainingDistance);
-                float arrivalSpeed = config != null ? config.ArrivalSpeedThreshold : 0f;
-                if (remainingDistance <= 0.02f && currentSpeed <= arrivalSpeed)
-                {
-                    CompleteMovement();
-                }
             }
             else
             {
@@ -171,7 +184,56 @@ namespace GreenShop
                 SetVisualOpacity(1f);
             }
 
+            if (state == CustomerState.WalkingToCounter || state == CustomerState.Leaving)
+            {
+                float remainingDistance = Vector3.Distance(transform.position, targetPosition);
+                UpdateOpacity(deltaTime, remainingDistance);
+                float arrivalSpeed = config != null ? config.ArrivalSpeedThreshold : 0f;
+                bool canCompleteMovement = state == CustomerState.WalkingToCounter || departurePhase == DeparturePhase.Walking;
+                if (canCompleteMovement && remainingDistance <= 0.02f && currentSpeed <= arrivalSpeed)
+                {
+                    CompleteMovement();
+                }
+            }
+
             UpdateVisual(direction, deltaTime);
+        }
+
+        private void UpdateDeparturePhase(float deltaTime)
+        {
+            if (departurePhase == DeparturePhase.HappyHop)
+            {
+                hopElapsed += deltaTime;
+                if (config == null || hopElapsed >= config.HopDuration)
+                {
+                    departurePhase = DeparturePhase.Turn;
+                    flipElapsed = 0f;
+                }
+                return;
+            }
+
+            if (departurePhase != DeparturePhase.Turn)
+            {
+                return;
+            }
+
+            float duration = config != null ? config.FlipDuration : 0f;
+            if (duration <= 0f)
+            {
+                SetFacingMultiplier(-1f);
+                departurePhase = DeparturePhase.Walking;
+                return;
+            }
+
+            flipElapsed += deltaTime;
+            float progress = Mathf.Clamp01(flipElapsed / duration);
+            float easedProgress = progress * progress * (3f - 2f * progress);
+            SetFacingMultiplier(Mathf.Lerp(1f, -1f, easedProgress));
+            if (progress >= 1f)
+            {
+                SetFacingMultiplier(-1f);
+                departurePhase = DeparturePhase.Walking;
+            }
         }
 
         private void UpdateSpeed(float distance, float deltaTime)
@@ -223,12 +285,13 @@ namespace GreenShop
                 return;
             }
 
-            bool walking = state == CustomerState.WalkingToCounter || state == CustomerState.Leaving;
+            bool walking = state == CustomerState.WalkingToCounter
+                || state == CustomerState.Leaving && departurePhase == DeparturePhase.Walking;
             float movementWeight = walking && moveSpeed > 0f ? Mathf.Clamp01(currentSpeed / moveSpeed) : 0f;
             float bobHeight = config != null ? config.BobHeight : 0f;
             float bob = bobHeight * Mathf.Abs(Mathf.Sin(Mathf.PI * stepPhase)) * movementWeight;
 
-            if (state == CustomerState.Leaving && isHappy && config != null && config.HopDuration > 0f && hopElapsed < config.HopDuration)
+            if (state == CustomerState.Leaving && departurePhase == DeparturePhase.HappyHop && config != null && config.HopDuration > 0f)
             {
                 bob += config.HopHeight * Mathf.Sin(Mathf.PI * Mathf.Clamp01(hopElapsed / config.HopDuration));
             }
@@ -254,13 +317,28 @@ namespace GreenShop
             float breathingWeight = state == CustomerState.WaitingAtCounter ? 1f : state == CustomerState.Leaving ? 1f - movementWeight : 0f;
             float scaleY = 1f + breathAmount * breathWave * breathingWeight;
             Vector3 scale = visualBaseScale;
+            scale.x *= facingMultiplier;
             scale.y *= scaleY;
             visualRoot.localScale = scale;
 
             float angle = state == CustomerState.WaitingAtCounter
                 ? (config != null ? config.RestSwayAngle : 0f) * breathWave
                 : lean + sway;
+            angle = Mathf.Clamp(angle, -1f, 1f);
             visualRoot.localRotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        private void SetFacingMultiplier(float multiplier)
+        {
+            facingMultiplier = multiplier;
+            if (visualRoot == null)
+            {
+                return;
+            }
+
+            Vector3 scale = visualRoot.localScale;
+            scale.x = visualBaseScale.x * facingMultiplier;
+            visualRoot.localScale = scale;
         }
 
         private void ApplyNextLook()
@@ -296,11 +374,50 @@ namespace GreenShop
             rootRect.pivot = new Vector2(0.5f, 0f);
             if (config != null)
             {
-                float rootScale = Mathf.Abs(rootRect.lossyScale.y);
-                if (rootScale > 0f)
+                Canvas canvas = rootRect.GetComponentInParent<Canvas>();
+                Camera referenceCamera = canvas != null ? canvas.worldCamera : null;
+                if (referenceCamera == null)
                 {
-                    rootRect.sizeDelta = new Vector2(rootRect.sizeDelta.x, config.CustomerHeight / rootScale);
+                    referenceCamera = Camera.main;
                 }
+                if (referenceCamera == null)
+                {
+                    Debug.LogError("Customer height in reference pixels requires a scene camera.", this);
+                    return;
+                }
+
+                float rootScale = Mathf.Abs(rootRect.lossyScale.y);
+                Vector3 footViewportPosition = referenceCamera.WorldToViewportPoint(rootRect.position);
+                Vector3 upViewportPosition = referenceCamera.WorldToViewportPoint(rootRect.position + Vector3.up);
+                float pixelsPerWorldUnit = Mathf.Abs(upViewportPosition.y - footViewportPosition.y) * 1080f;
+                if (rootScale <= 0f || pixelsPerWorldUnit <= 0f)
+                {
+                    Debug.LogError("Customer height could not be calculated from the reference camera scale.", this);
+                    return;
+                }
+
+                float heightPixels = config.TargetHeight;
+                if (orderBubbleRect == null)
+                {
+                    OrderBubble orderBubble = FindAnyObjectByType<OrderBubble>(FindObjectsInactive.Include);
+                    orderBubbleRect = orderBubble != null ? orderBubble.transform as RectTransform : null;
+                }
+                if (orderBubbleRect != null)
+                {
+                    Vector3[] bubbleCorners = new Vector3[4];
+                    orderBubbleRect.GetWorldCorners(bubbleCorners);
+                    float bubbleBottomViewportY = referenceCamera.WorldToViewportPoint(bubbleCorners[0]).y;
+                    float availableHeightPixels = (bubbleBottomViewportY - footViewportPosition.y) * 1080f;
+                    heightPixels = Mathf.Min(heightPixels, availableHeightPixels - config.HeadGap);
+                }
+
+                if (heightPixels <= 0f)
+                {
+                    Debug.LogError("Customer target height leaves no room below the order bubble.", this);
+                    return;
+                }
+
+                rootRect.sizeDelta = new Vector2(rootRect.sizeDelta.x, heightPixels / (pixelsPerWorldUnit * rootScale));
             }
 
             if (customerImage == null || customerImage.rectTransform == rootRect)
@@ -357,6 +474,7 @@ namespace GreenShop
             else if (state == CustomerState.Leaving)
             {
                 state = CustomerState.Inactive;
+                departurePhase = DeparturePhase.None;
                 SetVisualOpacity(0f);
                 LeftShop?.Invoke(isHappy);
                 onExitCallback?.Invoke();

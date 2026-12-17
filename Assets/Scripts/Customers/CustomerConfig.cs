@@ -46,10 +46,10 @@ namespace GreenShop
         [SerializeField, Range(0f, 1f)] private float swayAngle = 0.4f;
 
         [Tooltip("Максимальный наклон корпуса в сторону движения.")]
-        [SerializeField, Range(0f, 1f)] private float leanAngle = 0.4f;
+        [SerializeField, Range(0f, 1f)] private float leanAngle = 0.6f;
 
         [Tooltip("Амплитуда дыхания как доля масштаба по Y.")]
-        [SerializeField, Range(0f, 0.01f)] private float breathAmount = 0.01f;
+        [SerializeField, Range(0f, 0.01f)] private float breathAmount = 0.0075f;
 
         [Tooltip("Частота дыхания в герцах.")]
         [SerializeField, Min(0f)] private float breathFrequency = 0.4f;
@@ -66,6 +66,9 @@ namespace GreenShop
         [Tooltip("Длительность одного радостного прыжка.")]
         [SerializeField, Min(0f)] private float hopDuration = 0.24f;
 
+        [Tooltip("Длительность горизонтального разворота перед уходом (не более 0.15 с).")]
+        [SerializeField, Range(0.01f, 0.15f)] private float flipDuration = 0.12f;
+
         [Tooltip("Время плавного разгона до скорости ходьбы.")]
         [SerializeField, Min(0f)] private float accelerationTime = 0.2f;
 
@@ -75,7 +78,7 @@ namespace GreenShop
         [Tooltip("Скорость, ниже которой фиксируется прибытие к точке.")]
         [SerializeField, Min(0f)] private float arrivalSpeedThreshold = 0.06f;
 
-        [Header("Размеры и точки (мировые координаты)")]
+        [Header("Габариты и точки (пиксели 1920x1080 / мировые координаты)")]
         [Tooltip("Точка появления (у двери).")]
         [SerializeField] private Vector3 doorPoint = new Vector3(8.4f, -3.4f, 0f);
 
@@ -88,8 +91,11 @@ namespace GreenShop
         [Tooltip("Смещение пузыря заказа относительно центра покупателя.")]
         [SerializeField] private Vector3 bubbleOffset = new Vector3(0f, 2.3f, 0f);
 
-        [Tooltip("Высота покупателя в мировых единицах (420 px ≈ 4.2 юнита).")]
-        [SerializeField, Min(1f)] private float customerHeight = 4.2f;
+        [Tooltip("Целевая высота персонажа в пикселях при 1920x1080.")]
+        [SerializeField, Min(1f)] private float targetHeight = 559f;
+
+        [Tooltip("Зазор между макушкой и нижним краем пузыря заказа в пикселях при 1920x1080.")]
+        [SerializeField, Min(0f)] private float headGap = 15f;
 
         [Header("Модификаторы улучшений")]
         [Tooltip("Множитель интервала появления (улучшение «Приток покупателей» выставляет 0.5f).")]
@@ -118,6 +124,7 @@ namespace GreenShop
         public float FadeTime => fadeTime;
         public float HopHeight => hopHeight;
         public float HopDuration => hopDuration;
+        public float FlipDuration => flipDuration;
         public float AccelerationTime => accelerationTime;
         public float BrakingTime => brakingTime;
         public float ArrivalSpeedThreshold => arrivalSpeedThreshold;
@@ -125,7 +132,8 @@ namespace GreenShop
         public Vector3 CounterPoint => counterPoint;
         public Vector3 ExitPoint => exitPoint;
         public Vector3 BubbleOffset => bubbleOffset;
-        public float CustomerHeight => customerHeight;
+        public float TargetHeight => targetHeight;
+        public float HeadGap => headGap;
         public float SpawnIntervalMultiplier => spawnIntervalMultiplier;
 
         public void SetSpawnIntervalMultiplier(float multiplier)
@@ -227,9 +235,12 @@ namespace GreenShop
             fadeTime = Mathf.Max(0f, fadeTime);
             hopHeight = Mathf.Max(0f, hopHeight);
             hopDuration = Mathf.Max(0f, hopDuration);
+            flipDuration = Mathf.Clamp(flipDuration, 0.01f, 0.15f);
             accelerationTime = Mathf.Max(0f, accelerationTime);
             brakingTime = Mathf.Max(0f, brakingTime);
             arrivalSpeedThreshold = Mathf.Max(0f, arrivalSpeedThreshold);
+            targetHeight = Mathf.Max(1f, targetHeight);
+            headGap = Mathf.Max(0f, headGap);
             spawnIntervalMultiplier = Mathf.Clamp(spawnIntervalMultiplier, 0.1f, 1f);
         }
     }

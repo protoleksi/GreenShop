@@ -27,13 +27,14 @@ MonoBehaviour:
   strideLength: 0.6
   bobHeight: 0.05
 	swayAngle: 0.4
-  leanAngle: 0.4
-  breathAmount: 0.01
+  leanAngle: 0.6
+  breathAmount: 0.0075
   breathFrequency: 0.4
   restSwayAngle: 0.15
   fadeTime: 0.15
   hopHeight: 0.1
   hopDuration: 0.24
+  flipDuration: 0.12
   accelerationTime: 0.2
   brakingTime: 0.35
 	arrivalSpeedThreshold: 0.06
@@ -41,5 +42,6 @@ MonoBehaviour:
   counterPoint: {x: 3.7, y: -3.4, z: 0}
   exitPoint: {x: 8.4, y: -3.4, z: 0}
   bubbleOffset: {x: 0, y: 2.3, z: 0}
-  customerHeight: 4.2
+  targetHeight: 559
+  headGap: 15
   spawnIntervalMultiplier: 1
