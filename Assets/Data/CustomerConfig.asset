@@ -19,8 +19,24 @@ MonoBehaviour:
   patienceEnabled: 0
   patienceDuration: 25
   moveSpeed: 2.5
-  walkWobbleFrequency: 10
-  walkWobbleAngle: 3.5
+  looks:
+  - {fileID: 21300000, guid: 4c31888f6b953734b8a457fc6e36ffe0, type: 3}
+  - {fileID: 21300000, guid: 0574e299f23dc8b4ca34fd8790511fb5, type: 3}
+  - {fileID: 21300000, guid: 83786eeb76bda504297a648199d27b6a, type: 3}
+  - {fileID: 21300000, guid: 80224c9c7350617409ecb048754f6de5, type: 3}
+  strideLength: 0.6
+  bobHeight: 0.05
+	swayAngle: 0.4
+  leanAngle: 0.4
+  breathAmount: 0.01
+  breathFrequency: 0.4
+  restSwayAngle: 0.15
+  fadeTime: 0.15
+  hopHeight: 0.1
+  hopDuration: 0.24
+  accelerationTime: 0.2
+  brakingTime: 0.35
+	arrivalSpeedThreshold: 0.06
   doorPoint: {x: 8.4, y: -3.4, z: 0}
   counterPoint: {x: 3.7, y: -3.4, z: 0}
   exitPoint: {x: 8.4, y: -3.4, z: 0}
