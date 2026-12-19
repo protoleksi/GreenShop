@@ -159,6 +159,11 @@
 - [x] **Сцена и проверка редактора**: Play Mode остановлен без сохранения сцены; после Unity refresh компиляция завершилась без ошибок в Console. Остались только предупреждения Unity Account API / MCP WebSocket; Visual Studio build не запускался из-за отсутствующей активной build-конфигурации.
 ---
 ## Этап 8: WebGL-сборка и публикация на myindie.net (джем «Проектный практикум 2026»)
+- [x] **Фикс фиксации бонусов синергий при созревании (`Ripe`)**:
+  - В `GridCell.cs` и `GridSynergyEffect.cs` итоговый бонус к цене продажи фиксируется (`LockSellPriceBonus`) в момент перехода клетки в `Ripe` (и при `Update`, и при мгновенном созревании от `Fertilize`).
+  - Последующие посадки/сборы соседей не меняют зафиксированный бонус, `SynergyBadge` и `CellPrice` уже созревшего цветка; при этом `Ripe`-цветок на грядке продолжает баффать растущих соседей (`Growing` / `NeedsWater`), а при сборе бонус сбрасывается.
+  - В `SaveData` (`CurrentVersion = 3`) добавлены поля `hasLockedSellPriceBonus` и `lockedSellPriceBonus` для `GridCellSaveData` с миграцией старых сейвов `v2` и санитизацией в `SaveSystem.Migrate`.
+  - В `Stage5TestRunner` добавлены проверки для пары Лаванд (`Ripe`), растущей Герберы (`Growing`), квадрата `2×2` (Плантация `+15%`), `SaveSystem.Save/Load` и миграции `v2`. Пройдены `Stage5TestRunner` и полная регрессия (Этапы 4–7.9) в Unity batchmode.
 - [x] **2.1 Подготовка проекта к WebGL**:
   - Проверен весь рантайм-код (`Assets/Scripts/`, вне `Editor/`) на отсутствие `System.IO`, потоков, `Application.Quit` и editor-only вызовов; тестовые раннеры изолированы в `Assets/Scripts/Editor/`.
   - `SaveSystem.HasSave` и чтение/запись `PlayerPrefs` в `AudioManager` обёрнуты в `try/catch`; вызывается `PlayerPrefs.Save()`.

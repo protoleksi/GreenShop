@@ -85,6 +85,12 @@ namespace GreenShop
                     continue;
                 }
 
+                // Созревший цветок с зафиксированным бонусом не теряет и не меняет цену при действиях соседей
+                if (cell.State == PlantState.Ripe && cell.IsSellPriceLocked)
+                {
+                    continue;
+                }
+
                 float growthBonus = 0f;
                 float priceBonus = 0f;
 
@@ -128,6 +134,10 @@ namespace GreenShop
                 growthBonus += pollination;
 
                 cell.SetSynergyBonuses(growthBonus, priceBonus);
+                if (cell.State == PlantState.Ripe && !cell.IsSellPriceLocked)
+                {
+                    cell.LockSellPriceBonus();
+                }
             }
         }
 

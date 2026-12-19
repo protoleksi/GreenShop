@@ -135,6 +135,15 @@ namespace GreenShop
                 data.totalSoldFlowers = 0;
             }
 
+            foreach (var cell in data.cells)
+            {
+                if (cell == null) continue;
+                if (float.IsNaN(cell.lockedSellPriceBonus) || float.IsInfinity(cell.lockedSellPriceBonus) || cell.lockedSellPriceBonus < 0f)
+                {
+                    cell.lockedSellPriceBonus = 0f;
+                }
+            }
+
             if (data.version < SaveData.CurrentVersion)
             {
                 data.version = SaveData.CurrentVersion;

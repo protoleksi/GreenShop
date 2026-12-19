@@ -10,7 +10,7 @@ namespace GreenShop
     [Serializable]
     public class SaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
         public double coins = 15.0;
@@ -53,6 +53,8 @@ namespace GreenShop
         public float remainingGrowthSeconds;
         public int wateringsCompleted;
         public int fertilizeCount;
+        public bool hasLockedSellPriceBonus;
+        public float lockedSellPriceBonus;
     }
 
     /// <summary>Состояние одного растения на грядке (обратная совместимость v1).</summary>

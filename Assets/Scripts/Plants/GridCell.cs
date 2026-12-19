@@ -65,6 +65,7 @@ namespace GreenShop
         private float growthSpeedMultiplier = 1f;
         private float synergyGrowthBonus = 0f;
         private float synergySellPriceBonus = 0f;
+        private bool isSellPriceLocked = false;
 
         public int X => gridX;
         public int Y => gridY;
@@ -76,6 +77,7 @@ namespace GreenShop
         public TimeBar TimeBarComponent => timeBar;
         public float SynergyGrowthBonus => synergyGrowthBonus;
         public float SynergySellPriceBonus => synergySellPriceBonus;
+        public bool IsSellPriceLocked => isSellPriceLocked;
         public float EffectiveGrowthSpeedMultiplier => Mathf.Max(0.1f, growthSpeedMultiplier * (1f + synergyGrowthBonus));
         public int LastHarvestedSellPrice { get; private set; }
 
@@ -156,6 +158,7 @@ namespace GreenShop
                 if (growthProgress >= 1f)
                 {
                     state = PlantState.Ripe;
+                    LockSellPriceBonus();
                     UpdateVisuals();
                     StateChanged?.Invoke(this);
                 }
@@ -167,6 +170,9 @@ namespace GreenShop
             gridX = x;
             gridY = y;
             isUnlocked = unlocked;
+            synergyGrowthBonus = 0f;
+            synergySellPriceBonus = 0f;
+            isSellPriceLocked = false;
             state = PlantState.Empty;
             UpdateVisuals();
         }
@@ -175,6 +181,9 @@ namespace GreenShop
         {
             if (isUnlocked) return;
             isUnlocked = true;
+            synergyGrowthBonus = 0f;
+            synergySellPriceBonus = 0f;
+            isSellPriceLocked = false;
             state = PlantState.Empty;
             UpdateVisuals();
             StateChanged?.Invoke(this);
@@ -309,6 +318,9 @@ namespace GreenShop
                 ? plant.NeedsWaterTime
                 : float.MaxValue;
             fertilizeCount = 0;
+            synergyGrowthBonus = 0f;
+            synergySellPriceBonus = 0f;
+            isSellPriceLocked = false;
             state = PlantState.Growing;
 
             UpdateVisuals();
@@ -360,6 +372,7 @@ namespace GreenShop
             if (growthProgress >= 1f)
             {
                 state = PlantState.Ripe;
+                LockSellPriceBonus();
             }
 
             UpdateVisuals();
@@ -388,6 +401,7 @@ namespace GreenShop
             fertilizeCount = 0;
             synergyGrowthBonus = 0f;
             synergySellPriceBonus = 0f;
+            isSellPriceLocked = false;
             state = PlantState.Empty;
 
             UpdateVisuals();
@@ -402,8 +416,21 @@ namespace GreenShop
             UpdateVisuals();
         }
 
+        public void LockSellPriceBonus()
+        {
+            if (state == PlantState.Ripe && currentPlant != null)
+            {
+                isSellPriceLocked = true;
+            }
+        }
+
         public void SetSynergyBonuses(float growthBonus, float sellPriceBonus)
         {
+            if (state == PlantState.Ripe && isSellPriceLocked)
+            {
+                return;
+            }
+
             synergyGrowthBonus = Mathf.Max(0f, growthBonus);
             synergySellPriceBonus = Mathf.Max(0f, sellPriceBonus);
             UpdateSynergyVisuals();
@@ -610,6 +637,7 @@ namespace GreenShop
                 remaining = Mathf.Max(0f, currentPlant.GrowTime - elapsedGrowthTime);
             }
 
+            bool saveLocked = isUnlocked && state == PlantState.Ripe && currentPlant != null && isSellPriceLocked;
             return new GridCellSaveData
             {
                 x = gridX,
@@ -619,7 +647,9 @@ namespace GreenShop
                 state = (int)state,
                 remainingGrowthSeconds = remaining,
                 wateringsCompleted = wateringsCompleted,
-                fertilizeCount = fertilizeCount
+                fertilizeCount = fertilizeCount,
+                hasLockedSellPriceBonus = saveLocked,
+                lockedSellPriceBonus = saveLocked ? synergySellPriceBonus : 0f
             };
         }
 
@@ -633,6 +663,7 @@ namespace GreenShop
             hasBeenWatered = wateringsCompleted > 0;
             synergyGrowthBonus = 0f;
             synergySellPriceBonus = 0f;
+            isSellPriceLocked = false;
 
             PlantData plant = (!string.IsNullOrEmpty(data.plantId) && db != null) ? db.GetById(data.plantId) : null;
             if (!isUnlocked || plant == null || data.state == (int)PlantState.Empty)
@@ -655,6 +686,11 @@ namespace GreenShop
                 elapsedGrowthTime = baseGrowTime;
                 growthProgress = 1f;
                 nextWaterAt = float.MaxValue;
+                if (data.hasLockedSellPriceBonus)
+                {
+                    synergySellPriceBonus = Mathf.Max(0f, data.lockedSellPriceBonus);
+                    isSellPriceLocked = true;
+                }
             }
             else
             {

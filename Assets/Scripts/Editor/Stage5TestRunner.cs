@@ -34,6 +34,21 @@ namespace GreenShop.EditorTools
             RunAllTests();
         }
 
+        public static void RunRegressionNoRebuild()
+        {
+            Stage4TestRunner.RunAllTests();
+            RunAllTests();
+            Stage6TestRunner.RunAllTests();
+            Stage65TestRunner.RunAllTests();
+            Stage7TestRunner.RunAllTests();
+            Stage75TestRunner.RunAllTests();
+            Stage76TestRunner.RunAllTests();
+            Stage77TestRunner.RunAllTests();
+            Stage78TestRunner.RunAllTests();
+            Stage79TestRunner.RunAllTests();
+            Debug.Log("[Stage5TestRunner] FULL REGRESSION (NO REBUILD) PASSED!");
+        }
+
         public static void RunAllTests()
         {
             Debug.Log("==================================================================");
@@ -253,6 +268,120 @@ namespace GreenShop.EditorTools
             int priceWithDebuff = customerManager.GetFinalSellPrice(gerbera, shopInventory.GetNextFlowerSellPrice(gerbera));
             Assert(priceWithDebuff == 9, $"calculatedSellPrice (10) × дебафф (0.9) = 9 (факт: {priceWithDebuff})");
 
+            // 6. Тест фиксации бонуса цены при созревании (Ripe)
+            foreach (var c in grid.AllCells) HarvestImmediate(c);
+            shopInventory.ApplySaveData(new System.Collections.Generic.List<ShopFlowerItem>());
+
+            // 6a. Две Лаванды рядом: обе созревают (у обеих +5% к цене = round(25*1.05)=26), собираем первую ->
+            // вторая Ripe-Лаванда обязана сохранить +5% в логике, в SynergyBadge/CellPrice и после сбора в ShopInventory
+            var lavA = grid.GetCell(0, 0);
+            var lavB = grid.GetCell(1, 0);
+            lavA.Plant(lavender);
+            lavB.Plant(lavender);
+            Assert(Mathf.Approximately(lavA.SynergySellPriceBonus, 0.05f) && Mathf.Approximately(lavB.SynergySellPriceBonus, 0.05f),
+                "Две соседние Лаванды получили по +5% к цене продажи");
+            int expectedLavBonusPrice = Mathf.Max(1, Mathf.RoundToInt(lavender.SellPrice * 1.05f));
+            SetCellRipeAndLock(lavA);
+            SetCellRipeAndLock(lavB);
+            Assert(lavB.IsSellPriceLocked && lavB.GetCalculatedSellPrice() == expectedLavBonusPrice,
+                $"После созревания бонус цены Лаванды (1,0) зафиксирован ({lavB.GetCalculatedSellPrice()})");
+
+            interactionCtrl.SendMessage("OnCellClicked", lavA);
+            Assert(Mathf.Approximately(lavB.SynergySellPriceBonus, 0.05f),
+                $"После сбора первой Ripe-Лаванды у второй сохранился бонус +5% (факт: {lavB.SynergySellPriceBonus})");
+            Assert(lavB.GetCalculatedSellPrice() == expectedLavBonusPrice,
+                $"После сбора соседа цена второй Ripe-Лаванды осталась {expectedLavBonusPrice} (факт: {lavB.GetCalculatedSellPrice()})");
+            var lavBBadge = lavB.transform.Find("SynergyBadge").gameObject;
+            var lavBBadgeText = lavBBadge.GetComponentInChildren<TMP_Text>(true);
+            var lavBPriceText = lavB.transform.Find("CellPrice")?.GetComponent<TMP_Text>();
+            Assert(lavBBadge.activeSelf && lavBBadgeText != null && lavBBadgeText.text.Contains("+5% цена"),
+                $"SynergyBadge второй Ripe-Лаванды сохранил '+5% цена' (факт: '{lavBBadgeText?.text}')");
+            Assert(lavBPriceText != null && lavBPriceText.text.Contains(expectedLavBonusPrice.ToString()),
+                $"CellPrice второй Ripe-Лаванды сохранил {expectedLavBonusPrice} (факт: '{lavBPriceText?.text}')");
+
+            // Посадка нового соседа к Ripe-Лаванде не должна менять её зафиксированный бонус
+            var extraNeighbor = grid.GetCell(2, 0);
+            extraNeighbor.Plant(lavender);
+            Assert(Mathf.Approximately(lavB.SynergySellPriceBonus, 0.05f),
+                $"Посадка соседа к Ripe-Лаванде не изменила её зафиксированный бонус +5% (факт: {lavB.SynergySellPriceBonus})");
+            // При этом растущий сосед (2,0) получает +5% от всё ещё стоящей на грядке Ripe-Лаванды (1,0)!
+            Assert(Mathf.Approximately(extraNeighbor.SynergySellPriceBonus, 0.05f),
+                $"Ripe-Лаванда (1,0) продолжает баффать растущего соседа (2,0) на +5% (факт: {extraNeighbor.SynergySellPriceBonus})");
+
+            // Собираем вторую Ripe-Лаванду -> ShopInventory получает зафиксированную цену, а растущий сосед теряет +5%
+            interactionCtrl.SendMessage("OnCellClicked", lavB);
+            Assert(shopInventory.GetNextFlowerSellPrice(lavender) == expectedLavBonusPrice,
+                $"ShopInventory получил зафиксированную цену {expectedLavBonusPrice} для второй Ripe-Лаванды (факт: {shopInventory.GetNextFlowerSellPrice(lavender)})");
+            Assert(Mathf.Approximately(extraNeighbor.SynergySellPriceBonus, 0f),
+                $"Растущий сосед (2,0) потерял +5% после сбора Ripe-Лаванды (1,0) (факт: {extraNeighbor.SynergySellPriceBonus})");
+            Assert(!lavB.IsSellPriceLocked && Mathf.Approximately(lavB.SynergySellPriceBonus, 0f),
+                "После сбора зафиксированный бонус и флаг блокировки на клетке (1,0) сброшены");
+
+            // 6b. Два цветка рядом: собираем первый, пока второй ещё Growing -> бонус у Growing пропадает
+            foreach (var c in grid.AllCells) HarvestImmediate(c);
+            var g1 = grid.GetCell(0, 0);
+            var g2 = grid.GetCell(1, 0);
+            g1.Plant(lavender);
+            g2.Plant(gerbera);
+            Assert(Mathf.Approximately(g2.SynergySellPriceBonus, 0.05f) && Mathf.Approximately(g2.SynergyGrowthBonus, 0.15f),
+                "Растущая Гербера (1,0) получила +5% цена и +15% рост от Лаванды (0,0)");
+            HarvestImmediate(g1);
+            Assert(Mathf.Approximately(g2.SynergySellPriceBonus, 0f) && Mathf.Approximately(g2.SynergyGrowthBonus, 0f),
+                "После сбора соседа у ещё растущей (Growing) Герберы бонусы к цене и скорости пропали");
+
+            // 6c. Квадрат 2×2 (Плантация +15%) + сохранение/загрузка SaveSystem для Ripe-клетки без соседей
+            foreach (var c in grid.AllCells) HarvestImmediate(c);
+            shopInventory.ApplySaveData(new System.Collections.Generic.List<ShopFlowerItem>());
+            var p00 = grid.GetCell(0, 0);
+            var p10 = grid.GetCell(1, 0);
+            var p01 = grid.GetCell(0, 1);
+            var p11 = grid.GetCell(1, 1);
+            p00.Plant(gerbera);
+            p10.Plant(gerbera);
+            p01.Plant(gerbera);
+            p11.Plant(gerbera);
+            Assert(Mathf.Approximately(p00.SynergySellPriceBonus, 0.15f), "Плантация 2×2 даёт +15% всем четырём Герберам");
+            SetCellRipeAndLock(p00);
+            SetCellRipeAndLock(p10);
+            SetCellRipeAndLock(p01);
+            SetCellRipeAndLock(p11);
+
+            // Собираем 3 клетки квадрата -> у оставшейся Ripe-клетки (0,0) бонус +15% (цена 9) обязан сохраниться
+            HarvestImmediate(p10);
+            HarvestImmediate(p01);
+            HarvestImmediate(p11);
+            Assert(Mathf.Approximately(p00.SynergySellPriceBonus, 0.15f) && p00.GetCalculatedSellPrice() == 9,
+                $"После сбора трёх соседей Ripe-клетка (0,0) из Плантации 2×2 сохранила +15% (цена {p00.GetCalculatedSellPrice()})");
+
+            // Сохраняем через SaveSystem (v3), очищаем сетку и загружаем обратно -> одинокая Ripe-клетка обязана сохранить +15%
+            SaveData saveSnap = gm.CaptureSaveData();
+            saveSnap.cells = grid.CaptureSaveData();
+            SaveSystem.Save(saveSnap);
+
+            foreach (var c in grid.AllCells) HarvestImmediate(c);
+            Assert(Mathf.Approximately(p00.SynergySellPriceBonus, 0f), "После очистки сетки (0,0) сброшена");
+
+            SaveData loadedSnap = SaveSystem.Load();
+            grid.ApplySaveData(loadedSnap.cells, plantDb);
+            Assert(p00.State == PlantState.Ripe && p00.IsSellPriceLocked && Mathf.Approximately(p00.SynergySellPriceBonus, 0.15f) && p00.GetCalculatedSellPrice() == 9,
+                $"После SaveSystem.Load() одинокая Ripe-клетка (0,0) сохранила зафиксированный бонус +15% (цена {p00.GetCalculatedSellPrice()})");
+
+            // Проверяем сбор восстановленной из сейва клетки -> ShopInventory получает 9
+            interactionCtrl.SendMessage("OnCellClicked", p00);
+            Assert(shopInventory.GetNextFlowerSellPrice(gerbera) == 9,
+                $"После сбора восстановленной Ripe-клетки ShopInventory получил цену 9 (факт: {shopInventory.GetNextFlowerSellPrice(gerbera)})");
+
+            // Проверяем обратную совместимость со старым сейвом v2 без полей hasLockedSellPriceBonus / lockedSellPriceBonus
+            string legacyJson = "{\"version\":2,\"coins\":20,\"cells\":[{\"x\":0,\"y\":0,\"isUnlocked\":true,\"plantId\":\"" + lavender.Id + "\",\"state\":3},{\"x\":1,\"y\":0,\"isUnlocked\":true,\"plantId\":\"" + lavender.Id + "\",\"state\":3}]}";
+            PlayerPrefs.SetString(SaveSystem.PlayerPrefsKey, legacyJson);
+            PlayerPrefs.Save();
+            SaveData legacyLoaded = SaveSystem.Load();
+            foreach (var c in grid.AllCells) HarvestImmediate(c);
+            grid.ApplySaveData(legacyLoaded.cells, plantDb);
+            Assert(legacyLoaded.version == SaveData.CurrentVersion && p00.IsSellPriceLocked && Mathf.Approximately(p00.SynergySellPriceBonus, 0.05f),
+                "Старый сейв v2 мигрировал корректно и зафиксировал бонус +5% для Ripe-Лаванд");
+            SaveSystem.DeleteSave();
+
             Debug.Log("==================================================================");
             Debug.Log("[Stage5TestRunner] ВСЕ ПРОВЕРКИ ЭТАПА 5 ПРОЙДЕНЫ! (100% PASS)");
             Debug.Log("==================================================================");
@@ -272,6 +401,12 @@ namespace GreenShop.EditorTools
             stateField.SetValue(cell, PlantState.Ripe);
             progField.SetValue(cell, 1f);
             cell.UpdateVisuals();
+        }
+
+        private static void SetCellRipeAndLock(GridCell cell)
+        {
+            SetCellRipe(cell);
+            cell.LockSellPriceBonus();
         }
 
         private static float GetElapsedGrowthTime(GridCell cell)
