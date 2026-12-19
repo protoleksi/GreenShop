@@ -676,6 +676,11 @@ namespace GreenShop
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (eventData != null && eventData.button != PointerEventData.InputButton.Left)
+            {
+                return;
+            }
+
             if (!isUnlocked)
             {
                 InteractionController.Instance?.ShowFloatingFeedback("Клетка заблокирована. Откройте в Дереве улучшений!");
