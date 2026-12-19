@@ -56,9 +56,19 @@ namespace GreenShop
             Instance = this;
             EnsureAudioSources();
 
-            masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePrefsKey, 1f));
-            lastNonZeroVolume = masterVolume > 0.001f ? masterVolume : 0.5f;
-            isMuted = PlayerPrefs.GetInt(MutePrefsKey, 0) == 1 || masterVolume <= 0.001f;
+            try
+            {
+                masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePrefsKey, 1f));
+                lastNonZeroVolume = masterVolume > 0.001f ? masterVolume : 0.5f;
+                isMuted = PlayerPrefs.GetInt(MutePrefsKey, 0) == 1 || masterVolume <= 0.001f;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[AudioManager] Хранилище настроек звука недоступно: {exception.Message}");
+                masterVolume = 1f;
+                lastNonZeroVolume = 1f;
+                isMuted = false;
+            }
             ApplyVolumeAndMuteState();
         }
 
@@ -139,7 +149,7 @@ namespace GreenShop
                 if (masterVolume <= 0.001f)
                 {
                     masterVolume = lastNonZeroVolume > 0.001f ? lastNonZeroVolume : 0.5f;
-                    PlayerPrefs.SetFloat(VolumePrefsKey, masterVolume);
+                    SaveAudioPrefs();
                 }
                 SetMuted(false);
                 PlayButtonClick();
@@ -153,8 +163,7 @@ namespace GreenShop
         public void SetMuted(bool muted)
         {
             isMuted = muted;
-            PlayerPrefs.SetInt(MutePrefsKey, isMuted ? 1 : 0);
-            PlayerPrefs.Save();
+            SaveAudioPrefs();
 
             ApplyVolumeAndMuteState();
             if (!isMuted)
@@ -175,9 +184,7 @@ namespace GreenShop
             }
 
             isMuted = masterVolume <= 0.001f;
-            PlayerPrefs.SetFloat(VolumePrefsKey, masterVolume);
-            PlayerPrefs.SetInt(MutePrefsKey, isMuted ? 1 : 0);
-            PlayerPrefs.Save();
+            SaveAudioPrefs();
 
             ApplyVolumeAndMuteState();
             if (!isMuted)
@@ -188,6 +195,20 @@ namespace GreenShop
             RefreshAudioUI();
             MuteChanged?.Invoke(isMuted);
             VolumeChanged?.Invoke(masterVolume);
+        }
+
+        private void SaveAudioPrefs()
+        {
+            try
+            {
+                PlayerPrefs.SetFloat(VolumePrefsKey, masterVolume);
+                PlayerPrefs.SetInt(MutePrefsKey, isMuted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[AudioManager] Не удалось сохранить настройки звука: {exception.Message}");
+            }
         }
 
         private void OnVolumeSliderChanged(float value)

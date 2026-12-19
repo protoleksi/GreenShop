@@ -12,9 +12,22 @@ namespace GreenShop
         public const string PlayerPrefsKey = "greenshop_save";
 
         /// <summary>Есть ли сохранённая строка в PlayerPrefs.</summary>
-        public static bool HasSave =>
-            PlayerPrefs.HasKey(PlayerPrefsKey) &&
-            !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(PlayerPrefsKey, string.Empty));
+        public static bool HasSave
+        {
+            get
+            {
+                try
+                {
+                    return PlayerPrefs.HasKey(PlayerPrefsKey) &&
+                           !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(PlayerPrefsKey, string.Empty));
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning($"[SaveSystem] Хранилище PlayerPrefs недоступно: {exception.Message}");
+                    return false;
+                }
+            }
+        }
 
         /// <summary>Записать данные в PlayerPrefs в формате JSON.</summary>
         public static void Save(SaveData data)
